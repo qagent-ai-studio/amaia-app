@@ -1,16 +1,20 @@
+import 'package:amaia/widgets/app_dialog_actions.dart';
 import 'package:amaia/services/background-service.dart';
 import 'package:amaia/services/call-service.dart';
 import 'package:amaia/services/geolocation-service.dart';
 import 'package:amaia/services/sms-service.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
+import 'package:amaia/theme/app_theme.dart';
+import 'package:amaia/widgets/app_logo.dart';
+import 'package:amaia/widgets/version_label.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:amaia/pages/ble_button/bloc/ble_button_bloc.dart';
 import 'package:amaia/pages/ble_button/data/ble_button_repository.dart';
 import 'package:amaia/pages/ble_button/presentation/scan_page.dart';
 
-import 'dart:io' show Platform;
 
 class ConfigPage extends StatelessWidget {
   const ConfigPage({super.key});
@@ -19,9 +23,8 @@ class ConfigPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
+      builder: AppTheme.builder,
       home: const Scaffold(
         body: SafeArea(child: _Config()),
       ),
@@ -43,7 +46,8 @@ class _ConfigState extends State<_Config> {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: type == 'success' ? Colors.green : Colors.red,
+          backgroundColor:
+              type == 'success' ? AppColors.successFill : AppColors.dangerFill,
           content: Text(msg),
           duration: const Duration(milliseconds: 5000),
           width: 280.0,
@@ -94,12 +98,17 @@ class _ConfigState extends State<_Config> {
         showDialog<String>(
             context: context,
             builder: (BuildContext context) => AlertDialog(
+                  scrollable: true,
                   title: const Text('Validador de Permiso'),
                   content: Text('$origin: $statusOrigin'),
-                  actions: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, 'OK'),
-                      child: const Text('Cerrar'),
+                  actions: [
+                    AppDialogActions(
+                      children: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, 'OK'),
+                          child: const Text('Cerrar'),
+                        ),
+                      ],
                     ),
                   ],
                 ));
@@ -124,12 +133,17 @@ class _ConfigState extends State<_Config> {
         showDialog<String>(
             context: context,
             builder: (BuildContext context) => AlertDialog(
+                  scrollable: true,
                   title: const Text('Resultado de verificación'),
                   content: Text(check),
-                  actions: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, 'OK'),
-                      child: const Text('Cerrar'),
+                  actions: [
+                    AppDialogActions(
+                      children: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, 'OK'),
+                          child: const Text('Cerrar'),
+                        ),
+                      ],
                     ),
                   ],
                 ));
@@ -161,110 +175,79 @@ class _ConfigState extends State<_Config> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-            colors: [
-              Color.fromRGBO(255, 255, 255, 1),
-              Color.fromRGBO(219, 220, 243, 2.0)
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            tileMode: TileMode.clamp),
-      ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: AppColors.pageGradient),
       child: Padding(
-          padding: const EdgeInsets.fromLTRB(10.0, 40.0, 10, 20),
-          child: ListView(
-            children: <Widget>[
-              Image.asset('assets/logo/logo.png', height: 20),
-              const SizedBox(height: 10),
-              Text.rich(
-                  textAlign: TextAlign.center,
-                  TextSpan(
-                    children: <TextSpan>[
-                      const TextSpan(
-                          text: 'V',
-                          style: TextStyle(
-                              color: Colors.black45,
-                              fontSize: 15,
-                              letterSpacing: -0.2)),
-                      TextSpan(
-                          text: dotenv.env['VERSION'] as String,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Color.fromRGBO(120, 2, 197, 1),
-                          ))
-                    ],
-                  )),
-              cardExecutive(),
-            ],
-          )),
+        padding: const EdgeInsets.fromLTRB(10, 40, 10, 20),
+        child: ListView(
+          children: <Widget>[
+            const AppLogo(),
+            const SizedBox(height: 10),
+            const VersionLabel(),
+            cardExecutive(),
+          ],
+        ),
+      ),
     );
   }
 
-  Card cardExecutive() {
+  Widget cardExecutive() {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
       elevation: 0,
-      color: Colors.white,
+      color: AppColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: _callExecutive,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color:
-                      const Color.fromARGB(255, 92, 174, 246).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.bluetooth_searching,
-                  color: Color.fromARGB(255, 7, 131, 226),
-                  size: 22,
-                ),
-              ),
-
-              const SizedBox(width: 14),
-
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Configuración de dispositivos',
-                      style: TextStyle(
-                        color: Color(0xFF1E293B),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: _callExecutive,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.infoTint,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    SizedBox(height: 3),
-                    Text(
-                      'Configura acá tus dispositivos BLE',
-                      style: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 12,
-                      ),
+                    child: const Icon(
+                      Icons.bluetooth_searching,
+                      color: AppColors.info,
+                      size: 22,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Configuración de dispositivos',
+                          style: AppTextStyles.bodyStrong
+                              .copyWith(color: AppColors.textPrimary),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Configura acá tus dispositivos BLE',
+                          style: AppTextStyles.secondary
+                              .copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: AppColors.textSecondary,
+                    size: 16,
+                  ),
+                ],
               ),
-
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: Color(0xFFB0BEC5),
-                size: 16,
-              ),
-            ],
+            ),
           ),
         ),
       ),

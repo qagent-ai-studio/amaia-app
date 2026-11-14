@@ -1,9 +1,15 @@
+import 'package:amaia/widgets/app_dialog_actions.dart';
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:math' as math;
 import 'package:amaia/pages/home_page.dart';
 import 'package:amaia/services/call-service.dart';
 import 'package:amaia/services/geolocation-service.dart';
 import 'package:amaia/services/sms-service.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
+import 'package:amaia/theme/app_theme.dart';
+import 'package:amaia/widgets/app_logo.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:flutter_libphonenumber/flutter_libphonenumber.dart';
@@ -12,31 +18,36 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
 class CheckPhoneStepPage extends StatelessWidget {
-  const CheckPhoneStepPage({super.key});
+  const CheckPhoneStepPage({super.key, this.initialStep = 0});
+
+  @visibleForTesting
+  final int initialStep;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-      ),
-      home: const Scaffold(
-        body: SafeArea(child: _CheckPhoneStep()),
+      theme: AppTheme.light,
+      builder: AppTheme.builder,
+      home: Scaffold(
+        body: SafeArea(child: _CheckPhoneStep(initialStep: initialStep)),
       ),
     );
   }
 }
 
 class _CheckPhoneStep extends StatefulWidget {
-  const _CheckPhoneStep();
+  const _CheckPhoneStep({required this.initialStep});
+
+  final int initialStep;
 
   @override
   State<_CheckPhoneStep> createState() => _CheckPhoneStepState();
 }
 
 class _CheckPhoneStepState extends State<_CheckPhoneStep> {
-  PageController pageController = PageController();
+  late final PageController pageController =
+      PageController(initialPage: widget.initialStep);
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   bool _validatePhone = false;
@@ -47,7 +58,6 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
     'SMS': 'Verificar',
     'GEO': 'Verificar'
   };
-  final double sizeHeightBox = Platform.isAndroid ? 140 : 170;
 
   final _currentSelectedCountry = CountryWithPhoneCode(
       phoneCode: '56',
@@ -104,24 +114,29 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
             context: context,
             barrierDismissible: false,
             builder: (BuildContext context) => AlertDialog(
+                  scrollable: true,
                   title: const Text('Validador de Permiso'),
                   content: Text('$origin: $statusOrigin'),
-                  actions: <Widget>[
-                    TextButton(
-                      onPressed: () async {
-                        setState(() {
-                          textPermissions[origin] = 'Verificado';
-                        });
-                        if (origin == 'CALL' || origin == 'SMS') {
-                          Navigator.pop(context, 'OK');
-                        } else {
-                          await Future.delayed(const Duration(seconds: 1));
-                          Navigator.of(context).push(_createRoute());
-                        }
-                      },
-                      child: Text(origin == 'CALL' || origin == 'SMS'
-                          ? 'Cerrar'
-                          : 'Finalizar'),
+                  actions: [
+                    AppDialogActions(
+                      children: <Widget>[
+                        TextButton(
+                          onPressed: () async {
+                            setState(() {
+                              textPermissions[origin] = 'Verificado';
+                            });
+                            if (origin == 'CALL' || origin == 'SMS') {
+                              Navigator.pop(context, 'OK');
+                            } else {
+                              await Future.delayed(const Duration(seconds: 1));
+                              Navigator.of(context).push(_createRoute());
+                            }
+                          },
+                          child: Text(origin == 'CALL' || origin == 'SMS'
+                              ? 'Cerrar'
+                              : 'Finalizar'),
+                        ),
+                      ],
                     ),
                   ],
                 ));
@@ -130,7 +145,7 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.dangerFill,
             content: Text(error is String ? error : 'Permiso denegado!'),
             duration: const Duration(milliseconds: 5000),
             width: 280.0,
@@ -186,7 +201,7 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: Colors.green,
+              backgroundColor: AppColors.successFill,
               content: const Text('Número válido!'),
               duration: const Duration(milliseconds: 3000),
               width: 280.0,
@@ -211,13 +226,18 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
           showDialog<String>(
               context: context,
               builder: (BuildContext context) => AlertDialog(
+                    scrollable: true,
                     title: const Text('Validador de Número'),
                     content:
                         const Text('Número no existe en nuestros registros!'),
-                    actions: <Widget>[
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, 'OK'),
-                        child: const Text('Cerrar'),
+                    actions: [
+                      AppDialogActions(
+                        children: <Widget>[
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, 'OK'),
+                            child: const Text('Cerrar'),
+                          ),
+                        ],
                       ),
                     ],
                   ));
@@ -227,13 +247,18 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
           showDialog<String>(
               context: context,
               builder: (BuildContext context) => AlertDialog(
+                    scrollable: true,
                     title: const Text('Validador de Número'),
                     content: const Text(
                         'Error interno. Comuníquese con su admininstrador.'),
-                    actions: <Widget>[
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, 'OK'),
-                        child: const Text('Cerrar'),
+                    actions: [
+                      AppDialogActions(
+                        children: <Widget>[
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, 'OK'),
+                            child: const Text('Cerrar'),
+                          ),
+                        ],
                       ),
                     ],
                   ));
@@ -248,14 +273,14 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
     if (textPermissions[origin] == 'Verificado') {
       return const Icon(
         Icons.check,
-        color: Colors.white,
+        color: AppColors.onFill,
         size: 50.0,
       );
     } else if (textPermissions[origin] == 'Verificando ...') {
       return const SizedBox(
         height: 51.0,
         width: 51.0,
-        child: Center(child: CircularProgressIndicator(color: Colors.white)),
+        child: Center(child: CircularProgressIndicator(color: AppColors.onFill)),
       );
     } else {
       return Icon(
@@ -264,21 +289,9 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
             : origin == 'SMS'
                 ? Icons.sms
                 : Icons.location_pin,
-        color: Colors.white,
+        color: AppColors.onFill,
         size: 50.0,
       );
-    }
-  }
-
-  double _getPadding(String origin) {
-    var textPermissions = textStatusPermission as Map<String, String>;
-
-    if (textPermissions[origin] == 'Verificado') {
-      return 53.5;
-    } else if (textPermissions[origin] == 'Verificando ...') {
-      return 38;
-    } else {
-      return 60;
     }
   }
 
@@ -310,479 +323,329 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-              colors: [
-                Color.fromRGBO(255, 255, 255, 1),
-                Color.fromRGBO(219, 220, 243, 2.0)
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              tileMode: TileMode.clamp),
-        ),
-        child: Stack(
-          children: [
-            PageView(
-              physics: const NeverScrollableScrollPhysics(),
-              controller: pageController,
-              children: [
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(10.0, 40.0, 10, 20),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          height: 150,
-                          child: ListView(
-                            children: [
-                              Image.asset('assets/logo/logo.png', height: 20),
-                              const SizedBox(height: 30),
-                              const Padding(
-                                padding:
-                                    EdgeInsets.fromLTRB(10.0, 0.0, 0.0, 10),
-                                child: Text(
-                                  'Ingresa tu número de celular asociado a este dispositivo.',
-                                  textAlign: TextAlign.justify,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                            child: Center(
-                                child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            TextField(
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                  prefixIcon: const Icon(Icons.phone),
-                                  labelText:
-                                      'Ingrese los 9 dígitos de su número',
-                                  errorText: _validatePhone
-                                      ? "Valor debe ser 9 dígitos"
-                                      : null,
-                                  hintText: '999999999'),
-                              controller: _phoneController,
-                              inputFormatters: [
-                                LibPhonenumberTextFormatter(
-                                  phoneNumberType: PhoneNumberType.mobile,
-                                  phoneNumberFormat: PhoneNumberFormat.national,
-                                  country: _currentSelectedCountry,
-                                  inputContainsCountryCode: true,
-                                  shouldKeepCursorAtEndOfInput: true,
-                                ),
-                              ],
-                              onChanged: (text) => {
-                                setState(() {
-                                  _validatePhone = text.isEmpty;
-                                })
-                              },
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: TextButton(
-                                  onPressed: () {
-                                    FocusManager.instance.primaryFocus
-                                        ?.unfocus();
-                                    _sendValidatorPhone(_phoneController.text);
-                                  },
-                                  child: loadValidateNumber
-                                      ? const SizedBox(
-                                          height: 18.0,
-                                          width: 18.0,
-                                          child: Center(
-                                              child: CircularProgressIndicator(
-                                                  color: Colors.white)),
-                                        )
-                                      : const Text('Validar')),
-                            ),
-                          ],
-                        ))),
-                        Container(
-                          height: 10,
-                        )
-                      ],
-                    )),
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(10.0, 40.0, 10, 20),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          height: 130,
-                          child: ListView(
-                            children: [
-                              Image.asset('assets/logo/logo.png', height: 20),
-                              const SizedBox(height: 30),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                            child: Center(
-                                child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            TextField(
-                              decoration: InputDecoration(
-                                prefixIcon: const Icon(Icons.person),
-                                labelText: 'Ingrese solo su nombre',
-                                errorText: _validateName
-                                    ? "Debe ingresar un nombre"
-                                    : null,
-                                hintText: '',
-                              ),
-                              controller: _usernameController,
-                              onChanged: (text) => {
-                                setState(() {
-                                  _validateName = text.isEmpty;
-                                })
-                              },
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: TextButton(
-                                onPressed: () {
-                                  FocusManager.instance.primaryFocus?.unfocus();
-
-                                  if (_usernameController.text.isNotEmpty) {
-                                    _setNameFromStoreLocal(
-                                        _usernameController.text);
-
-                                    pageController.nextPage(
-                                        duration:
-                                            const Duration(milliseconds: 500),
-                                        curve: Curves.easeIn);
-                                  }
-                                },
-                                child: const Text('Siguiente'),
-                              ),
-                            ),
-                          ],
-                        ))),
-                        Container(
-                          height: 10,
-                        )
-                      ],
-                    )),
-                if (Platform.isAndroid)
-                  Padding(
-                      padding: const EdgeInsets.fromLTRB(10.0, 40.0, 10, 20),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            height: sizeHeightBox,
-                            child: ListView(
-                              children: [
-                                Image.asset('assets/logo/logo.png', height: 20),
-                                const SizedBox(height: 20),
-                                const Text(
-                                  'Esta APP requiere de los permisos de llamada telefónica para contactar a la central de ayuda. Favor de verificar y autorizar.',
-                                  textAlign: TextAlign.justify,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Expanded(
-                              child: Center(
-                            child: Transform.scale(
-                              scale: 0.9,
-                              child: Container(
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape
-                                      .circle,
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Color.fromRGBO(214, 104, 239, 1.0),
-                                      Color.fromRGBO(114, 89, 205, 1.0)
-                                    ],
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                        color:
-                                            Color.fromRGBO(196, 193, 242, 0.6),
-                                        offset: Offset(0.0, 0.0),
-                                        blurRadius: 10.0,
-                                        spreadRadius: 12.0,
-                                        blurStyle: BlurStyle.inner)
-                                  ],
-                                ),
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.transparent,
-
-                                    disabledBackgroundColor: Colors.black12,
-                                    shape: const CircleBorder(
-                                        side: BorderSide(
-                                      width: 10,
-                                      color: Color.fromRGBO(223, 221, 246, 0.6),
-                                    )),
-                                    padding:
-                                        EdgeInsets.all(_getPadding('CALL')),
-                                    shadowColor: Colors
-                                        .transparent,
-                                    elevation: 6.0,
-                                  ),
-                                  onPressed: (textStatusPermission as Map<
-                                                  String, String>)['CALL'] ==
-                                              'Verificando ...' ||
-                                          (textStatusPermission as Map<String,
-                                                  String>)['CALL'] ==
-                                              'Verificado'
-                                      ? null
-                                      : () => _showMyDialog('CALL'),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      _getWidgetIcon('CALL'),
-                                      Text(
-                                          (textStatusPermission
-                                              as Map<String, String>)['CALL']!,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
-                                              fontSize: 18)),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )),
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: TextButton(
-                              onPressed: (textStatusPermission
-                                          as Map<String, String>)['CALL'] !=
-                                      'Verificado'
-                                  ? null
-                                  : () => pageController.nextPage(
-                                      duration:
-                                          const Duration(milliseconds: 500),
-                                      curve: Curves.easeIn),
-                              child: const Text('Siguiente'),
-                            ),
-                          ),
-                          Container(
-                            height: 60,
-                          )
-                        ],
-                      )),
-                if (Platform.isAndroid)
-                  Padding(
-                      padding: const EdgeInsets.fromLTRB(10.0, 40.0, 10, 20),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            height: sizeHeightBox,
-                            child: ListView(
-                              children: [
-                                Image.asset('assets/logo/logo.png', height: 20),
-                                const SizedBox(height: 20),
-                                const Text(
-                                  'Esta APP requiere de los permisos de envío de SMS para notificar las emergencias. Favor de verificar y autorizar.',
-                                  textAlign: TextAlign.justify,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Expanded(
-                              child: Center(
-                            child: Transform.scale(
-                              scale: 0.9,
-                              child: Container(
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape
-                                      .circle,
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Color.fromRGBO(27, 225, 82, 1.0),
-                                      Color.fromRGBO(21, 163, 61, 1.0)
-                                    ],
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                        color:
-                                            Color.fromRGBO(196, 193, 242, 0.6),
-                                        offset: Offset(0.0, 0.0),
-                                        blurRadius: 10.0,
-                                        spreadRadius: 12.0,
-                                        blurStyle: BlurStyle.inner)
-                                  ],
-                                ),
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.transparent,
-
-                                    disabledBackgroundColor: Colors.black12,
-                                    shape: const CircleBorder(
-                                        side: BorderSide(
-                                      width: 10,
-                                      color: Color.fromRGBO(223, 221, 246, 0.6),
-                                    )),
-                                    padding: EdgeInsets.all(_getPadding('SMS')),
-                                    shadowColor: Colors
-                                        .transparent,
-                                    elevation: 6.0,
-                                  ),
-                                  onPressed: (textStatusPermission as Map<
-                                                  String, String>)['SMS'] ==
-                                              'Verificando ...' ||
-                                          (textStatusPermission as Map<String,
-                                                  String>)['SMS'] ==
-                                              'Verificado'
-                                      ? null
-                                      : () => _showMyDialog('SMS'),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      _getWidgetIcon('SMS'),
-                                      Text(
-                                          (textStatusPermission
-                                              as Map<String, String>)['SMS']!,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
-                                              fontSize: 18)),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )),
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: TextButton(
-                              onPressed: (textStatusPermission
-                                          as Map<String, String>)['SMS'] !=
-                                      'Verificado'
-                                  ? null
-                                  : () => pageController.nextPage(
-                                      duration:
-                                          const Duration(milliseconds: 500),
-                                      curve: Curves.easeIn),
-                              child: const Text('Siguiente'),
-                            ),
-                          ),
-                          Container(
-                            height: 60,
-                          )
-                        ],
-                      )),
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(10.0, 40.0, 10, 20),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          height: sizeHeightBox + 60,
-                          child: ListView(
-                            children: [
-                              Image.asset('assets/logo/logo.png', height: 20),
-                              const SizedBox(height: 20),
-                              const Text(
-                                'Amaia recopila datos de ubicación (GPS) para enviar tu posición a tus contactos de emergencia y a la central de monitoreo cuando activas una alerta, incluso cuando la aplicación está cerrada o no se está usando. Pulsa Verificar para conocer el detalle y autorizar.',
-                                textAlign: TextAlign.justify,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                            child: Center(
-                          child: Transform.scale(
-                            scale: 0.9,
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                shape: BoxShape
-                                    .circle,
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color.fromRGBO(62, 201, 232, 1.0),
-                                    Color.fromRGBO(20, 111, 182, 1.0)
-                                  ],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                      color: Color.fromRGBO(196, 193, 242, 0.6),
-                                      offset: Offset(0.0, 0.0),
-                                      blurRadius: 10.0,
-                                      spreadRadius: 12.0,
-                                      blurStyle: BlurStyle.inner)
-                                ],
-                              ),
-                              child: ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.transparent,
-
-                                  disabledBackgroundColor: Colors.black12,
-                                  shape: const CircleBorder(
-                                      side: BorderSide(
-                                    width: 10,
-                                    color: Color.fromRGBO(223, 221, 246, 0.6),
-                                  )),
-                                  padding: EdgeInsets.all(_getPadding('GEO')),
-                                  shadowColor: Colors
-                                      .transparent,
-                                  elevation: 6.0,
-                                ),
-                                onPressed: (textStatusPermission as Map<String,
-                                                String>)['GEO'] ==
-                                            'Verificando ...' ||
-                                        (textStatusPermission as Map<String,
-                                                String>)['GEO'] ==
-                                            'Verificado'
-                                    ? null
-                                    : () => _showMyDialog('GEO'),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    _getWidgetIcon('GEO'),
-                                    Text(
-                                        (textStatusPermission
-                                            as Map<String, String>)['GEO']!,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white,
-                                            fontSize: 18)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        )),
-                        Container(
-                          height: 79,
-                        )
-                      ],
-                    )),
-              ],
-            ),
-            Container(
-              alignment: const Alignment(0, 0.9),
+    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: AppColors.pageGradient),
+      child: Stack(
+        children: [
+          PageView(
+            physics: const NeverScrollableScrollPhysics(),
+            controller: pageController,
+            children: [
+              _buildPhoneStep(),
+              _buildNameStep(),
+              if (isAndroid)
+                _buildPermissionStep(
+                  origin: 'CALL',
+                  permissionName: 'llamada telefónica',
+                  description:
+                      'Esta APP requiere de los permisos de llamada telefónica para contactar a la central de ayuda. Favor de verificar y autorizar.',
+                  startColor: AppColors.stepCallStart,
+                  endColor: AppColors.stepCallEnd,
+                  showNext: true,
+                ),
+              if (isAndroid)
+                _buildPermissionStep(
+                  origin: 'SMS',
+                  permissionName: 'envío de SMS',
+                  description:
+                      'Esta APP requiere de los permisos de envío de SMS para notificar las emergencias. Favor de verificar y autorizar.',
+                  startColor: AppColors.stepSmsStart,
+                  endColor: AppColors.stepSmsEnd,
+                  showNext: true,
+                ),
+              _buildPermissionStep(
+                origin: 'GEO',
+                permissionName: 'ubicación',
+                description:
+                    'Amaia recopila datos de ubicación (GPS) para enviar tu posición a tus contactos de emergencia y a la central de monitoreo cuando activas una alerta, incluso cuando la aplicación está cerrada o no se está usando. Pulsa Verificar para conocer el detalle y autorizar.',
+                startColor: AppColors.stepGeoStart,
+                endColor: AppColors.stepGeoEnd,
+                showNext: false,
+              ),
+            ],
+          ),
+          Container(
+            alignment: const Alignment(0, 0.9),
+            child: ExcludeSemantics(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  SmoothPageIndicator(controller: pageController, count: 4)
+                  SmoothPageIndicator(controller: pageController, count: 4),
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStepLayout({
+    required Widget header,
+    required Widget content,
+    Widget? footer,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(10, 40, 10, 56),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight > 96
+                  ? constraints.maxHeight - 96
+                  : 0,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                header,
+                const SizedBox(height: 16),
+                content,
+                const SizedBox(height: 16),
+                footer ?? const SizedBox.shrink(),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPhoneStep() {
+    return _buildStepLayout(
+      header: Column(
+        children: [
+          const AppLogo(),
+          const SizedBox(height: 30),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
+            child: Text(
+              'Ingresa tu número de celular asociado a este dispositivo.',
+              textAlign: AppTheme.paragraphAlign(context),
+            ),
+          ),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          TextField(
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.phone),
+              label: const Text(
+                'Ingrese número',
+                softWrap: true,
+                maxLines: 3,
+              ),
+              errorText: _validatePhone ? 'Valor debe ser 9 dígitos' : null,
+              hintText: '9 dígitos',
+            ),
+            controller: _phoneController,
+            inputFormatters: [
+              LibPhonenumberTextFormatter(
+                phoneNumberType: PhoneNumberType.mobile,
+                phoneNumberFormat: PhoneNumberFormat.national,
+                country: _currentSelectedCountry,
+                inputContainsCountryCode: true,
+                shouldKeepCursorAtEndOfInput: true,
+              ),
+            ],
+            onChanged: (text) => setState(() {
+              _validatePhone = text.isEmpty;
+            }),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextButton(
+              onPressed: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                _sendValidatorPhone(_phoneController.text);
+              },
+              child: loadValidateNumber
+                  ? Semantics(
+                      label: 'Validando número',
+                      child: const SizedBox.square(
+                        dimension: 18,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                              color: AppColors.accent),
+                        ),
+                      ),
+                    )
+                  : const Text('Validar'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNameStep() {
+    return _buildStepLayout(
+      header: const AppLogo(),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          TextField(
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.person),
+              labelText: 'Ingrese solo su nombre',
+              errorText: _validateName ? 'Debe ingresar un nombre' : null,
+              hintText: '',
+            ),
+            controller: _usernameController,
+            onChanged: (text) => setState(() {
+              _validateName = text.isEmpty;
+            }),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextButton(
+              onPressed: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+
+                if (_usernameController.text.isNotEmpty) {
+                  _setNameFromStoreLocal(_usernameController.text);
+
+                  pageController.nextPage(
+                    duration: const Duration(milliseconds: 500),
+                    curve: Curves.easeIn,
+                  );
+                }
+              },
+              child: const Text('Siguiente'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPermissionStep({
+    required String origin,
+    required String permissionName,
+    required String description,
+    required Color startColor,
+    required Color endColor,
+    required bool showNext,
+  }) {
+    final status = (textStatusPermission as Map<String, String>)[origin]!;
+    return _buildStepLayout(
+      header: Column(
+        children: [
+          const AppLogo(),
+          const SizedBox(height: 20),
+          Text(description, textAlign: AppTheme.paragraphAlign(context)),
+        ],
+      ),
+      content: _StepCircleButton(
+        semanticLabel: '$status permiso de $permissionName',
+        startColor: startColor,
+        endColor: endColor,
+        onPressed: status == 'Verificando ...' || status == 'Verificado'
+            ? null
+            : () => _showMyDialog(origin),
+        icon: _getWidgetIcon(origin),
+        label: status,
+      ),
+      footer: showNext
+          ? Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextButton(
+                onPressed: status != 'Verificado'
+                    ? null
+                    : () => pageController.nextPage(
+                          duration: const Duration(milliseconds: 500),
+                          curve: Curves.easeIn,
+                        ),
+                child: const Text('Siguiente'),
+              ),
             )
-          ],
-        ));
+          : null,
+    );
+  }
+}
+
+class _StepCircleButton extends StatelessWidget {
+  const _StepCircleButton({
+    required this.semanticLabel,
+    required this.startColor,
+    required this.endColor,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
+
+  static const double _baseDiameter = 170;
+
+  final String semanticLabel;
+  final Color startColor;
+  final Color endColor;
+  final VoidCallback? onPressed;
+  final Widget icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaled = MediaQuery.textScalerOf(context).scale(_baseDiameter);
+        final diameter =
+            math.min(scaled, constraints.maxWidth * 0.9).toDouble();
+        return SizedBox.square(
+          dimension: diameter,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [startColor, endColor],
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.shadow,
+                  blurRadius: 10,
+                  spreadRadius: 12,
+                  blurStyle: BlurStyle.inner,
+                ),
+              ],
+            ),
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                disabledBackgroundColor: AppColors.disabledOverlay,
+                shape: const CircleBorder(
+                  side: BorderSide(width: 10, color: AppColors.ringOnStep),
+                ),
+                padding: const EdgeInsets.all(14),
+                shadowColor: Colors.transparent,
+                elevation: 6,
+                fixedSize: Size.square(diameter),
+              ),
+              onPressed: onPressed,
+              child: Semantics(
+                label: semanticLabel,
+                excludeSemantics: true,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    icon,
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.titleSmall
+                          .copyWith(color: AppColors.onFill),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

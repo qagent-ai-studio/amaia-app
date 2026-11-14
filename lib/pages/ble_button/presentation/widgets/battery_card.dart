@@ -1,3 +1,5 @@
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
 class BatteryCard extends StatelessWidget {
@@ -11,9 +13,9 @@ class BatteryCard extends StatelessWidget {
   final VoidCallback onRefresh;
 
   Color _batteryColor(int pct) {
-    if (pct > 60) return const Color(0xFF4ADE80);
-    if (pct > 25) return const Color(0xFFFBBF24);
-    return const Color(0xFFF87171);
+    if (pct > 60) return AppColors.success;
+    if (pct > 25) return AppColors.warning;
+    return AppColors.danger;
   }
 
   IconData _batteryIcon(int pct) {
@@ -32,15 +34,18 @@ class BatteryCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.white,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           children: [
             if (percent == null)
-              const Text(
-                'Sin datos de batería',
-                style: TextStyle(color: Color(0xFF94A3B8)),
+              Expanded(
+                child: Text(
+                  'Sin datos de batería',
+                  style: AppTextStyles.body
+                      .copyWith(color: AppColors.textSecondary),
+                ),
               )
             else ...[
               Icon(
@@ -55,11 +60,8 @@ class BatteryCard extends StatelessWidget {
                   children: [
                     Text(
                       '$percent%',
-                      style: TextStyle(
-                        color: _batteryColor(percent!),
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: AppTextStyles.display
+                          .copyWith(color: _batteryColor(percent!)),
                     ),
                     const SizedBox(height: 6),
                     ClipRRect(
@@ -67,7 +69,7 @@ class BatteryCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: percent! / 100,
                         minHeight: 8,
-                        backgroundColor: const Color(0xFFE2E8F0),
+                        backgroundColor: AppColors.divider,
                         valueColor: AlwaysStoppedAnimation<Color>(
                             _batteryColor(percent!)),
                       ),
@@ -78,7 +80,7 @@ class BatteryCard extends StatelessWidget {
             ],
             IconButton(
               icon: const Icon(Icons.refresh_rounded,
-                  color: Color(0xFF94A3B8), size: 20),
+                  color: AppColors.textSecondary, size: 20),
               onPressed: onRefresh,
               tooltip: 'Leer batería (puede causar desconexión)',
             ),

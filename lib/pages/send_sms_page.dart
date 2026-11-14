@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:amaia/services/call-service.dart';
+import 'package:amaia/pages/send_sms_view.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,10 +19,8 @@ class SendSmsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xff67e0a4),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
+      builder: AppTheme.builder,
       home: const Scaffold(
         body: SafeArea(child: _SendSms()),
       ),
@@ -70,7 +71,8 @@ class _SendSmsState extends State<_SendSms>
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: type == 'success' ? Colors.green : Colors.red,
+          backgroundColor:
+              type == 'success' ? AppColors.successFill : AppColors.dangerFill,
           content: Text(msg),
           duration: const Duration(milliseconds: 5000),
           width: 280.0,
@@ -154,151 +156,10 @@ class _SendSmsState extends State<_SendSms>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-            colors: [
-              Color.fromRGBO(255, 255, 255, 1),
-              Color.fromRGBO(219, 220, 243, 2.0)
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            tileMode: TileMode.clamp),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10.0, 30.0, 10, 20),
-        child: Column(
-          children: [
-            SizedBox(
-              height: (MediaQuery.of(context).size.height - 200) * 0.50,
-              child: ListView(
-                children: [
-                  Image.asset('assets/logo/logo.png', height: 20),
-                  const SizedBox(height: 30),
-                  Text.rich(
-                      textAlign: TextAlign.center,
-                      TextSpan(
-                        children: <TextSpan>[
-                          const TextSpan(
-                              text: 'Hola ',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w300, fontSize: 18)),
-                          TextSpan(
-                              text: _name,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
-                                  color: Colors.blue)),
-                        ],
-                      )),
-                  const SizedBox(height: 10),
-                  const Text(
-                    '¿Tienes una emergencia?',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: Color.fromRGBO(120, 2, 197, 1),
-                        fontSize: 25,
-                        letterSpacing: -0.5,
-                        fontWeight: FontWeight.w300),
-                  ),
-                  const SizedBox(height: 5),
-                  Text.rich(
-                      textAlign: TextAlign.center,
-                      TextSpan(
-                        children: <TextSpan>[
-                          TextSpan(
-                              text: 'Haz clic en el botón ',
-                              style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 15,
-                                  letterSpacing: -0.2)),
-                          const TextSpan(
-                              text: 'SOS',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                                color: Color.fromRGBO(120, 2, 197, 1),
-                              )),
-                          TextSpan(
-                              text: ' para llamar ...',
-                              style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 15,
-                                  letterSpacing: -0.2))
-                        ],
-                      ))
-                ],
-              ),
-            ),
-            Expanded(
-              child: Transform.scale(
-                scale: 1.4,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color.fromRGBO(241, 47, 47, 1),
-                        Color.fromRGBO(242, 76, 75, 1)
-                      ],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                          color: Color.fromRGBO(196, 193, 242, 0.6),
-                          offset: Offset(0.0, 0.0),
-                          blurRadius: 10.0,
-                          spreadRadius: 12.0,
-                          blurStyle: BlurStyle.inner)
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-
-                      disabledBackgroundColor: Colors.black,
-                      shape: const CircleBorder(
-                          side: BorderSide(
-                        width: 12,
-                        color: Colors.white,
-                      )),
-                      padding: EdgeInsets.all(!statusSendAll ? 60 : 38),
-                      shadowColor: Colors
-                          .transparent,
-                      elevation: 6.0,
-                    ),
-                    onPressed: isButtonDisabled ? null : () => _sendSMS(),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        !statusSendAll
-                            ? const Icon(
-                                Icons.call,
-                                color: Colors.white,
-                                size: 50.0,
-                              )
-                            : const SizedBox(
-                                height: 51.0,
-                                width: 51.0,
-                                child: Center(
-                                    child: CircularProgressIndicator(
-                                        color: Colors.white)),
-                              ),
-                        Text(!statusSendAll ? 'SOS' : 'Llamando ...',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                fontSize: 18)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            )
-          ],
-        ),
-      ),
+    return SendSmsView(
+      name: _name,
+      isSending: statusSendAll,
+      onSosPressed: isButtonDisabled ? null : _sendSMS,
     );
   }
 }

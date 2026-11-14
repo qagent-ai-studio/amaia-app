@@ -1,3 +1,6 @@
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
+import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -81,7 +84,7 @@ class _PermissionsPageState extends State<PermissionsPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.dangerFill,
         ),
       );
     }
@@ -105,38 +108,30 @@ class _PermissionsPageState extends State<PermissionsPage>
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.white,
         elevation: 0,
+        toolbarHeight: AppTheme.toolbarHeight(context),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_rounded,
-              color: Color(0xFF1E293B)),
+              color: AppColors.textPrimary),
+          tooltip: 'Volver',
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Permisos Requeridos',
-          style: TextStyle(
-            color: Color.fromARGB(255, 93, 93, 93),
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
-          ),
+          softWrap: true,
+          overflow: TextOverflow.visible,
+          style:
+              AppTextStyles.bodyStrong.copyWith(color: AppColors.textPrimary),
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Color.fromRGBO(244, 245, 252, 0.992),
-              Color.fromRGBO(219, 220, 243, 2.0)
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppColors.softPageGradient),
         child: SafeArea(
           child: _isLoading
               ? const Center(
                   child: CircularProgressIndicator(
-                    color: Color(0xFF38BDF8),
+                    color: AppColors.accent,
                   ),
                 )
               : ListView(
@@ -175,10 +170,10 @@ class _PermissionsPageState extends State<PermissionsPage>
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color.fromRGBO(255, 255, 255, 1),
+                          color: AppColors.white,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: const Color(0xFF4ADE80),
+                            color: AppColors.success,
                             width: 1,
                           ),
                         ),
@@ -186,18 +181,15 @@ class _PermissionsPageState extends State<PermissionsPage>
                           children: [
                             const Icon(
                               Icons.check_circle_rounded,
-                              color: Color(0xFF4ADE80),
+                              color: AppColors.success,
                               size: 24,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 '¡Todos los permisos concedidos!\nEl servicio funcionará correctamente.',
-                                style: const TextStyle(
-                                  color: Color.fromARGB(255, 43, 168, 89),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTextStyles.secondaryStrong
+                                    .copyWith(color: AppColors.success),
                               ),
                             ),
                           ],
@@ -206,20 +198,17 @@ class _PermissionsPageState extends State<PermissionsPage>
                       const SizedBox(height: 16),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0EA5E9),
+                          backgroundColor: AppColors.infoFill,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                         onPressed: () => Navigator.pop(context),
-                        child: const Text(
+                        child: Text(
                           'Continuar',
-                          style: TextStyle(
-                            color: const Color.fromRGBO(255, 255, 255, 1),
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTextStyles.bodyStrong
+                              .copyWith(color: AppColors.onFill),
                         ),
                       ),
                     ],
@@ -234,7 +223,7 @@ class _PermissionsPageState extends State<PermissionsPage>
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color.fromARGB(255, 27, 168, 238),
+        color: AppColors.infoFill,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -242,39 +231,26 @@ class _PermissionsPageState extends State<PermissionsPage>
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color.fromARGB(255, 4, 92, 136).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.info_outline_rounded,
-                  color: Color.fromARGB(255, 255, 255, 255),
-                  size: 24,
-                ),
+              const Icon(
+                Icons.info_outline_rounded,
+                color: AppColors.onFill,
+                size: 24,
               ),
               const SizedBox(width: 16),
-              const Expanded(
+              Expanded(
                 child: Text(
                   '¿Por qué son necesarios?',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style:
+                      AppTextStyles.titleSmall.copyWith(color: AppColors.onFill),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Para que el botón BLE pueda abrir la app cuando está cerrada, necesitamos estos permisos especiales de Android.',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
-              height: 1.5,
-            ),
+            style: AppTextStyles.body
+                .copyWith(color: AppColors.onFill, height: 1.5),
           ),
         ],
       ),
@@ -288,75 +264,74 @@ class _PermissionsPageState extends State<PermissionsPage>
     required bool isGranted,
     required VoidCallback onTap,
   }) {
+    final statusColor = isGranted ? AppColors.success : AppColors.textPrimary;
     return Material(
-      color: isGranted
-          ? const Color(0xFF4ADE80).withOpacity(0.1)
-          : const Color(0xFF1E293B),
+      color: AppColors.white,
       borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: isGranted ? null : onTap,
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: const Color.fromRGBO(255, 255, 255, 1),
-            border: Border.all(
-              color: isGranted ? const Color(0xFF4ADE80) : Colors.transparent,
-              width: 1,
-            ),
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          enabled: !isGranted,
+          value: isGranted ? 'Concedido' : 'Pendiente',
+          child: InkWell(
             borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isGranted
-                      ? const Color(0xFF4ADE80).withOpacity(0.2)
-                      : const Color.fromARGB(255, 189, 189, 189),
-                  borderRadius: BorderRadius.circular(12),
+            onTap: isGranted ? null : onTap,
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: isGranted ? AppColors.success : Colors.transparent,
+                  width: 1,
                 ),
-                child: Icon(
-                  icon,
-                  color: isGranted ? const Color(0xFF4ADE80) : Colors.white54,
-                  size: 24,
-                ),
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: isGranted
-                            ? const Color.fromARGB(255, 43, 168, 89)
-                            : const Color.fromARGB(255, 48, 48, 48),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isGranted
+                          ? AppColors.successTint
+                          : AppColors.accentTint,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      description,
-                      style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 13,
-                      ),
+                    child: Icon(
+                      icon,
+                      color: isGranted ? AppColors.success : AppColors.accent,
+                      size: 24,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: AppTextStyles.bodyStrong
+                              .copyWith(color: statusColor),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          description,
+                          style: AppTextStyles.secondary
+                              .copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Icon(
+                    isGranted
+                        ? Icons.check_circle_rounded
+                        : Icons.arrow_forward_ios_rounded,
+                    color:
+                        isGranted ? AppColors.success : AppColors.textSecondary,
+                    size: isGranted ? 28 : 20,
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Icon(
-                isGranted
-                    ? Icons.check_circle_rounded
-                    : Icons.arrow_forward_ios_rounded,
-                color: isGranted ? const Color(0xFF4ADE80) : Colors.white38,
-                size: isGranted ? 28 : 20,
-              ),
-            ],
+            ),
           ),
         ),
       ),

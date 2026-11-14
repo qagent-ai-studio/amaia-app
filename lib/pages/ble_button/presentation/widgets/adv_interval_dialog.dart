@@ -1,3 +1,6 @@
+import 'package:amaia/widgets/app_dialog_actions.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
 class AdvIntervalDialog extends StatefulWidget {
@@ -27,54 +30,68 @@ class _AdvIntervalDialogState extends State<AdvIntervalDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF1E293B),
+      scrollable: true,
+      backgroundColor: AppColors.surfaceDark,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text(
+      title: Text(
         'Intervalo de publicidad',
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+        style: AppTextStyles.titleSmall.copyWith(color: AppColors.onDark),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             '${_value.toInt()} ms',
-            style: const TextStyle(
-              color: Color(0xFF38BDF8),
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-            ),
+            textAlign: TextAlign.center,
+            style:
+                AppTextStyles.displayLarge.copyWith(color: AppColors.onDarkAccent),
           ),
           const SizedBox(height: 8),
-          Slider(
+          Semantics(
+            label: 'Intervalo de publicidad en milisegundos',
+            child: Slider(
             value: _value,
             min: _min,
             max: _max,
             divisions: _divisions,
-            activeColor: const Color(0xFF38BDF8),
-            inactiveColor: const Color(0xFF0F172A),
+            activeColor: AppColors.onDarkAccent,
+            inactiveColor: AppColors.dividerDark,
             onChanged: (v) => setState(() => _value = (v / 100).round() * 100.0),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text('100ms', style: TextStyle(color: Colors.white38, fontSize: 11)),
-              Text('10000ms', style: TextStyle(color: Colors.white38, fontSize: 11)),
+          ),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              Text('100ms',
+                  style: AppTextStyles.secondary
+                      .copyWith(color: AppColors.onDarkSecondary)),
+              Text('10000ms',
+                  style: AppTextStyles.secondary
+                      .copyWith(color: AppColors.onDarkSecondary)),
             ],
           ),
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar', style: TextStyle(color: Colors.white54)),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0EA5E9),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-          onPressed: () => Navigator.pop(context, _value.toInt()),
-          child: const Text('Guardar'),
+        AppDialogActions(
+          children: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancelar',
+                  style:
+                      AppTextStyles.bodyStrong.copyWith(color: AppColors.onDarkSecondary)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.infoFill,
+                foregroundColor: AppColors.onFill,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () => Navigator.pop(context, _value.toInt()),
+              child: const Text('Guardar'),
+            ),
+          ],
         ),
       ],
     );

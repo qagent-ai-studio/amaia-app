@@ -1,6 +1,7 @@
 import 'package:amaia/pages/config_page.dart';
 import 'package:amaia/pages/info_page.dart';
 import 'package:amaia/pages/send_sms_page.dart';
+import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 class HomePage extends StatelessWidget {
@@ -12,25 +13,30 @@ class HomePage extends StatelessWidget {
         canPop: false,
         child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: ThemeData(useMaterial3: true),
+            theme: AppTheme.light,
+            builder: AppTheme.builder,
             home: const Scaffold(
-              body: _Home(),
+              body: HomeShell(),
             )));
   }
 }
 
-class _Home extends StatefulWidget {
-  const _Home();
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key, this.pages});
+
+  final List<Widget>? pages;
 
   @override
-  State<_Home> createState() => _HomeState();
+  State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeState extends State<_Home> {
+class _HomeShellState extends State<HomeShell> {
   int currentPageIndex = 0;
 
   @override
   Widget build(BuildContext context) {
+    final pages = widget.pages ??
+        const <Widget>[SendSmsPage(), InfoPage(), ConfigPage()];
     return Scaffold(
       bottomNavigationBar: NavigationBar(
         onDestinationSelected: (int index) {
@@ -57,14 +63,7 @@ class _HomeState extends State<_Home> {
           ),
         ],
       ),
-      body: <Widget>[
-
-        const SendSmsPage(),
-
-        const InfoPage(),
-
-        const ConfigPage(),
-      ][currentPageIndex],
+      body: pages[currentPageIndex],
     );
   }
 }

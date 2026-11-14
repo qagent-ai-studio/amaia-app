@@ -1,3 +1,5 @@
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
@@ -20,7 +22,7 @@ class SettingsCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.white,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -38,9 +40,9 @@ class SettingsCard extends StatelessWidget {
               icon: Icons.restart_alt_rounded,
               label: 'Restaurar valores de fábrica',
               value: 'Irreversible',
-              valueColor: const Color(0xFFF87171),
+              valueColor: AppColors.danger,
               onTap: onResetDevice,
-              iconColor: const Color(0xFFF87171),
+              iconColor: AppColors.danger,
             ),
           ],
         ),
@@ -49,7 +51,7 @@ class SettingsCard extends StatelessWidget {
   }
 
   Widget _divider() => const Divider(
-      height: 1, indent: 16, endIndent: 16, color: Color(0xFFE2E8F0));
+      height: 1, indent: 16, endIndent: 16, color: AppColors.divider);
 }
 
 class _SettingsTile extends StatelessWidget {
@@ -71,41 +73,45 @@ class _SettingsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: iconColor ?? const Color(0xFF6951C1),
-              size: 20,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(color: Color(0xFF1E293B), fontSize: 14),
-              ),
-            ),
-            if (value != null) ...[
-              Text(
-                value!,
-                style: TextStyle(
-                  color: valueColor ?? const Color(0xFF94A3B8),
-                  fontSize: 12,
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Icon(icon, color: iconColor ?? AppColors.accent, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: AppTextStyles.body
+                            .copyWith(color: AppColors.textPrimary),
+                      ),
+                      if (value != null)
+                        Text(
+                          value!,
+                          style: AppTextStyles.secondary.copyWith(
+                            color: valueColor ?? AppColors.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
-            ],
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: Color(0xFFB0BEC5),
-              size: 18,
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textSecondary,
+                  size: 18,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

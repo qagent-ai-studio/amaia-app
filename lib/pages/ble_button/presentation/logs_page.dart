@@ -1,3 +1,7 @@
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
+import 'package:amaia/theme/app_theme.dart';
+import 'package:amaia/widgets/scrollable_value_text.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -5,10 +9,18 @@ import '../data/device_storage.dart';
 import '../domain/button_press_log.dart';
 
 class LogsPage extends StatefulWidget {
-  const LogsPage({super.key, required this.mac, required this.deviceName});
+  const LogsPage({
+    super.key,
+    required this.mac,
+    required this.deviceName,
+    this.logsLoader,
+  });
 
   final String mac;
   final String deviceName;
+
+  @visibleForTesting
+  final Future<List<ButtonPressLog>> Function(String mac)? logsLoader;
 
   @override
   State<LogsPage> createState() => _LogsPageState();
@@ -25,7 +37,8 @@ class _LogsPageState extends State<LogsPage> {
   }
 
   Future<void> _loadLogs() async {
-    final logs = await DeviceStorage.instance.getLogsForDevice(widget.mac);
+    final logs = await (widget.logsLoader ??
+        DeviceStorage.instance.getLogsForDevice)(widget.mac);
     if (mounted) setState(() { _logs = logs; _isLoading = false; });
   }
 
@@ -33,48 +46,41 @@ class _LogsPageState extends State<LogsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.white,
         elevation: 0,
+        toolbarHeight: AppTheme.toolbarHeight(context),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_rounded,
-              color: Color(0xFF1E293B)),
+              color: AppColors.textPrimary),
+          tooltip: 'Volver',
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Registros',
-              style: TextStyle(
-                color: Color(0xFF1E293B),
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-              ),
+              softWrap: true,
+              overflow: TextOverflow.visible,
+              style: AppTextStyles.bodyStrong
+                  .copyWith(color: AppColors.textPrimary),
             ),
             Text(
               widget.deviceName,
-              style: const TextStyle(
-                color: Color(0xFF94A3B8),
-                fontSize: 11,
-              ),
+              softWrap: true,
+              overflow: TextOverflow.visible,
+              style: AppTextStyles.secondary
+                  .copyWith(color: AppColors.textSecondary),
             ),
           ],
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Color.fromRGBO(244, 245, 252, 1),
-              Color.fromRGBO(219, 220, 243, 1),
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppColors.softPageGradient),
         child: _isLoading
             ? const Center(
-                child: CircularProgressIndicator(color: Color(0xFF6951C1)))
+                child: CircularProgressIndicator(color: AppColors.accent))
             : _logs.isEmpty
                 ? _buildEmpty()
                 : ListView.builder(
@@ -88,27 +94,29 @@ class _LogsPageState extends State<LogsPage> {
 
   Widget _buildEmpty() {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.history_rounded,
-              size: 64, color: Colors.grey.shade300),
-          const SizedBox(height: 16),
-          Text(
-            'Sin registros',
-            style: TextStyle(
-              color: Colors.grey.shade500,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.history_rounded,
+                size: 64, color: AppColors.textSecondary),
+            const SizedBox(height: 16),
+            Text(
+              'Sin registros',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyStrong
+                  .copyWith(color: AppColors.textSecondary),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Las presiones del botón aparecerán aquí',
-            style:
-                TextStyle(color: Colors.grey.shade400, fontSize: 13),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              'Las presiones del botón aparecerán aquí',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.secondary
+                  .copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -124,71 +132,70 @@ class _LogCard extends StatelessWidget {
     final dateStr = DateFormat('dd/MM/yyyy').format(log.pressedAt);
     final timeStr = DateFormat('HH:mm').format(log.pressedAt);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF6951C1).withOpacity(0.08),
-              borderRadius: BorderRadius.circular(10),
+    return MergeSemantics(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.accentTint,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.notification_important_rounded,
+                color: AppColors.accent,
+                size: 22,
+              ),
             ),
-            child: const Icon(
-              Icons.notification_important_rounded,
-              color: Color(0xFF6951C1),
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  dateStr,
-                  style: const TextStyle(
-                    color: Color(0xFF1E293B),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ScrollableValueText(
+                    dateStr,
+                    style: AppTextStyles.bodyStrong
+                        .copyWith(color: AppColors.textPrimary),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  timeStr,
-                  style: const TextStyle(
-                    color: Color(0xFF64748B),
-                    fontSize: 13,
+                  const SizedBox(height: 3),
+                  ScrollableValueText(
+                    timeStr,
+                    style: AppTextStyles.secondary
+                        .copyWith(color: AppColors.textSecondary),
                   ),
-                ),
-              ],
+                  if (log.batteryPercent != null) ...[
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Icon(
+                          _batteryIcon(log.batteryPercent!),
+                          color: _batteryColor(log.batteryPercent!),
+                          size: 18,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            '${log.batteryPercent}%',
+                            style: AppTextStyles.secondaryStrong.copyWith(
+                              color: _batteryColor(log.batteryPercent!),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-          if (log.batteryPercent != null)
-            Row(
-              children: [
-                Icon(
-                  _batteryIcon(log.batteryPercent!),
-                  color: _batteryColor(log.batteryPercent!),
-                  size: 18,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${log.batteryPercent}%',
-                  style: TextStyle(
-                    color: _batteryColor(log.batteryPercent!),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -201,8 +208,8 @@ class _LogCard extends StatelessWidget {
   }
 
   Color _batteryColor(int percent) {
-    if (percent >= 50) return const Color(0xFF4ADE80);
-    if (percent >= 20) return const Color(0xFFFBBF24);
-    return const Color(0xFFF87171);
+    if (percent >= 50) return AppColors.success;
+    if (percent >= 20) return AppColors.warning;
+    return AppColors.danger;
   }
 }

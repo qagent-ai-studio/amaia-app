@@ -1,3 +1,8 @@
+import 'package:amaia/widgets/app_dialog_actions.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
+import 'package:amaia/theme/app_theme.dart';
+import 'package:amaia/widgets/scrollable_value_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,7 +13,10 @@ import '../domain/saved_device.dart';
 import 'device_page.dart';
 
 class ScanPage extends StatefulWidget {
-  const ScanPage({super.key});
+  const ScanPage({super.key, this.savedDevicesLoader});
+
+  @visibleForTesting
+  final Future<List<SavedDevice>> Function()? savedDevicesLoader;
 
   @override
   State<ScanPage> createState() => _ScanPageState();
@@ -27,24 +35,24 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   Future<void> _loadSavedDevices() async {
-    final devices = await DeviceStorage.instance.getAllDevices();
+    final devices = await (widget.savedDevicesLoader ??
+        DeviceStorage.instance.getAllDevices)();
     if (mounted) setState(() => _savedDevices = devices);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F2FA),
+      backgroundColor: AppColors.scaffold,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.white,
         elevation: 0,
-        title: const Text(
+        toolbarHeight: AppTheme.toolbarHeight(context),
+        title: Text(
           'MK Button BLE',
-          style: TextStyle(
-            color: Color(0xFF1E293B),
-            fontWeight: FontWeight.w700,
-            fontSize: 20,
-          ),
+          softWrap: true,
+          overflow: TextOverflow.visible,
+          style: AppTextStyles.title.copyWith(color: AppColors.textPrimary),
         ),
         centerTitle: false,
         actions: [
@@ -61,11 +69,11 @@ class _ScanPageState extends State<ScanPage> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Color(0xFF6951C1),
+                            color: AppColors.accent,
                           ),
                         )
                       : const Icon(Icons.radar_rounded,
-                          color: Color(0xFF6951C1)),
+                          color: AppColors.accent),
                   onPressed: () => isActivelyScan
                       ? context.read<BleButtonBloc>().add(const ScanStopped())
                       : context.read<BleButtonBloc>().add(const ScanStarted()),
@@ -97,7 +105,7 @@ class _ScanPageState extends State<ScanPage> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
-                backgroundColor: Colors.red.shade700,
+                backgroundColor: AppColors.dangerFill,
               ),
             );
           }
@@ -127,16 +135,21 @@ class _ScanPageState extends State<ScanPage> {
           }
           if (state is BleButtonConnecting) {
             return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(color: Color(0xFF6951C1)),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Conectando a ${state.mac}...',
-                    style: const TextStyle(color: Color(0xFF64748B)),
-                  ),
-                ],
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(color: AppColors.accent),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Conectando a ${state.mac}...',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.body
+                          .copyWith(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
               ),
             );
           }
@@ -151,10 +164,9 @@ class _ScanPageState extends State<ScanPage> {
             onPressed: () => isActivelyScan
                 ? context.read<BleButtonBloc>().add(const ScanStopped())
                 : context.read<BleButtonBloc>().add(const ScanStarted()),
-            backgroundColor: isActivelyScan
-                ? Colors.red.shade700
-                : const Color(0xFF0EA5E9),
-            foregroundColor: Colors.white,
+            backgroundColor:
+                isActivelyScan ? AppColors.dangerFill : AppColors.infoFill,
+            foregroundColor: AppColors.onFill,
             icon: Icon(
                 isActivelyScan ? Icons.stop_rounded : Icons.search_rounded),
             label: Text(isActivelyScan ? 'Detener' : 'Escanear'),
@@ -173,37 +185,38 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEEEBFA),
-              borderRadius: BorderRadius.circular(100),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.accentTint,
+                borderRadius: BorderRadius.circular(100),
+              ),
+              child: const Icon(
+                Icons.bluetooth_rounded,
+                size: 64,
+                color: AppColors.accent,
+              ),
             ),
-            child: const Icon(
-              Icons.bluetooth_rounded,
-              size: 64,
-              color: Color(0xFF6951C1),
+            const SizedBox(height: 24),
+            Text(
+              'Buscar dispositivos',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.heading.copyWith(color: AppColors.textPrimary),
             ),
-          ),
-          const SizedBox(height: 24),
-          const Text(
-            'Buscar dispositivos',
-            style: TextStyle(
-              color: Color(0xFF1E293B),
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 8),
+            Text(
+              'Presiona Escanear para encontrar\ndispositivos MK Button cercanos',
+              textAlign: TextAlign.center,
+              style:
+                  AppTextStyles.body.copyWith(color: AppColors.textSecondary),
             ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Presiona Escanear para encontrar\ndispositivos MK Button cercanos',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF64748B), fontSize: 14),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -215,23 +228,28 @@ class _SearchingIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(
-            width: 56,
-            height: 56,
-            child: CircularProgressIndicator(
-              color: Color(0xFF6951C1),
-              strokeWidth: 3,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 56,
+              height: 56,
+              child: CircularProgressIndicator(
+                color: AppColors.accent,
+                strokeWidth: 3,
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Buscando dispositivos...',
-            style: TextStyle(color: Color(0xFF64748B), fontSize: 16),
-          ),
-        ],
+            const SizedBox(height: 20),
+            Text(
+              'Buscando dispositivos...',
+              textAlign: TextAlign.center,
+              style:
+                  AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -254,7 +272,7 @@ class _DeviceList extends StatelessWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       children: [
 
         if (savedDevices.isNotEmpty) ...[
@@ -287,13 +305,12 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: const TextStyle(
-        color: Color(0xFF6951C1),
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.5,
+    return Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: AppTextStyles.secondaryStrong
+            .copyWith(color: AppColors.accent, letterSpacing: 0.5),
       ),
     );
   }
@@ -315,41 +332,43 @@ class _SavedDeviceTile extends StatelessWidget {
     showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
+        scrollable: true,
+        backgroundColor: AppColors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
+        title: Text(
           '¿Eliminar dispositivo?',
           style:
-              TextStyle(color: Color(0xFF1E293B), fontWeight: FontWeight.w700),
+              AppTextStyles.titleSmall.copyWith(color: AppColors.textPrimary),
         ),
         content: Text(
           '¿Deseas eliminar "${device.name}" de tus dispositivos guardados?',
-          style: const TextStyle(color: Color(0xFF64748B)),
+          style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancelar',
-                style: TextStyle(color: Color(0xFF64748B))),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () {
-              Navigator.of(dialogContext).pop(true);
-              context
-                  .read<BleButtonBloc>()
-                  .add(SavedDeviceDeleteRequested(mac: device.mac));
-            },
-            child: const Text(
-              'Eliminar',
-              style: TextStyle(
-                color: Color.fromARGB(255, 255, 255, 255),
+          AppDialogActions(
+            children: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text('Cancelar',
+                    style: AppTextStyles.bodyStrong
+                        .copyWith(color: AppColors.textSecondary)),
               ),
-            ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.dangerFill,
+                  foregroundColor: AppColors.onFill,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8)),
+                ),
+                onPressed: () {
+                  Navigator.of(dialogContext).pop(true);
+                  context
+                      .read<BleButtonBloc>()
+                      .add(SavedDeviceDeleteRequested(mac: device.mac));
+                },
+                child: const Text('Eliminar'),
+              ),
+            ],
           ),
         ],
       ),
@@ -359,72 +378,76 @@ class _SavedDeviceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: AppColors.white,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
+        excludeFromSemantics: true,
         onTap: () => _connectToDevice(context),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEEEBFA),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.bluetooth_connected_rounded,
-                  color: Color(0xFF4ADE80),
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      device.name,
-                      style: const TextStyle(
-                        color: Color(0xFF1E293B),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      device.mac,
-                      style: const TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                    if (device.lastConnectedAt != null) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        'Última conexión: ${_formatDate(device.lastConnectedAt!)}',
-                        style: const TextStyle(
-                          color: Color(0xFFB0BEC5),
-                          fontSize: 11,
+                child: MergeSemantics(
+                  child: Semantics(
+                    button: true,
+                    onTap: () => _connectToDevice(context),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentTint,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.bluetooth_connected_rounded,
+                            color: AppColors.success,
+                            size: 22,
+                          ),
                         ),
-                      ),
-                    ],
-                  ],
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                device.name,
+                                style: AppTextStyles.bodyStrong
+                                    .copyWith(color: AppColors.textPrimary),
+                              ),
+                              const SizedBox(height: 3),
+                              ScrollableValueText(
+                                device.mac,
+                                style: AppTextStyles.mono
+                                    .copyWith(color: AppColors.textSecondary),
+                              ),
+                              if (device.lastConnectedAt != null) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Última conexión: ${_formatDate(device.lastConnectedAt!)}',
+                                  style: AppTextStyles.secondary
+                                      .copyWith(color: AppColors.textSecondary),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               IconButton(
                 icon: const Icon(Icons.delete_outline_rounded,
-                    color: Colors.red, size: 20),
+                    color: AppColors.danger, size: 20),
                 onPressed: () => _deleteDevice(context),
                 tooltip: 'Eliminar dispositivo',
               ),
-              const SizedBox(width: 8),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: Color(0xFFB0BEC5),
+                color: AppColors.textSecondary,
               ),
             ],
           ),
@@ -451,9 +474,9 @@ class _ScannedDeviceTile extends StatelessWidget {
   final ScannedDevice device;
 
   Color _rssiColor(int rssi) {
-    if (rssi > -60) return const Color(0xFF4ADE80);
-    if (rssi > -80) return const Color(0xFFFBBF24);
-    return const Color(0xFFF87171);
+    if (rssi > -60) return AppColors.success;
+    if (rssi > -80) return AppColors.warning;
+    return AppColors.danger;
   }
 
   void _showPasswordPrompt(BuildContext context) {
@@ -477,44 +500,49 @@ class _ScannedDeviceTile extends StatelessWidget {
               }
             },
             child: AlertDialog(
-              backgroundColor: Colors.white,
+              scrollable: true,
+              backgroundColor: AppColors.white,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16)),
-              title: const Text(
+              title: Text(
                 'Contraseña del dispositivo',
-                style: TextStyle(
-                    color: Color(0xFF1E293B), fontWeight: FontWeight.w700),
+                style: AppTextStyles.titleSmall
+                    .copyWith(color: AppColors.textPrimary),
               ),
               content: TextField(
                 controller: controller,
-                style: const TextStyle(color: Color(0xFF1E293B)),
-
+                style:
+                    AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+                decoration: const InputDecoration(labelText: 'Contraseña'),
                 autofocus: true,
-
               ),
               actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancelar',
-                      style: TextStyle(color: Color(0xFF64748B))),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0EA5E9),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
-                  ),
-                  onPressed: () {
-                    final password =
-                        controller.text.isEmpty ? '123456' : controller.text;
-                    bloc.add(DeviceConnectRequested(
-                      mac: device.mac,
-                      password: password,
-                    ));
-                  },
-                  child: const Text('Conectar',
-                      style:
-                          TextStyle(color: Color.fromARGB(255, 255, 255, 255))),
+                AppDialogActions(
+                  children: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: Text('Cancelar',
+                          style: AppTextStyles.bodyStrong
+                              .copyWith(color: AppColors.textSecondary)),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.infoFill,
+                        foregroundColor: AppColors.onFill,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onPressed: () {
+                        final password =
+                            controller.text.isEmpty ? '123456' : controller.text;
+                        bloc.add(DeviceConnectRequested(
+                          mac: device.mac,
+                          password: password,
+                        ));
+                      },
+                      child: const Text('Conectar'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -526,78 +554,77 @@ class _ScannedDeviceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final signalColor = _rssiColor(device.rssi);
     return Material(
-      color: Colors.white,
+      color: AppColors.white,
       borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _showPasswordPrompt(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEEEBFA),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.devices_rounded,
-                  color: Color(0xFF6951C1),
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      device.name,
-                      style: const TextStyle(
-                        color: Color(0xFF1E293B),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      device.mac,
-                      style: const TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _showPasswordPrompt(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
                 children: [
-                  Text(
-                    '${device.rssi} dBm',
-                    style: TextStyle(
-                      color: _rssiColor(device.rssi),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentTint,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.devices_rounded,
+                      color: AppColors.accent,
+                      size: 22,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Icon(
-                    Icons.signal_wifi_4_bar_rounded,
-                    color: _rssiColor(device.rssi),
-                    size: 16,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          device.name,
+                          style: AppTextStyles.bodyStrong
+                              .copyWith(color: AppColors.textPrimary),
+                        ),
+                        const SizedBox(height: 3),
+                        ScrollableValueText(
+                          device.mac,
+                          style: AppTextStyles.mono
+                              .copyWith(color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.signal_wifi_4_bar_rounded,
+                              color: signalColor,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                '${device.rssi} dBm',
+                                style: AppTextStyles.secondaryStrong
+                                    .copyWith(color: signalColor),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textSecondary,
                   ),
                 ],
               ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFFB0BEC5),
-              ),
-            ],
+            ),
           ),
         ),
       ),
