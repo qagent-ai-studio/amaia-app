@@ -73,7 +73,11 @@ El botón SOS deja de depender de una altura de 50 % fija para el bloque de text
 - Orden: `Semantics(sortKey: OrdinalSortKey(...))`, solo donde el orden natural no sea suficiente.
 - SOS: `sortKey` para ir primero sin mover su posición visual, y `label` con `excludeSemantics: true` para reemplazar "SOS" y "Llamando ...".
 
-Las etiquetas quedan como texto en español en cada widget, ya que la app no tiene internacionalización. El texto visible "Llamando ..." no cambia; solo cambia la etiqueta semántica.
+Las etiquetas propias quedan como texto en español en cada widget, ya que la app no tiene internacionalización. Los controles que toman texto de Material reciben además su etiqueta explícita: `tooltip: 'Volver'` en el botón de volver y `barrierLabel: 'Cerrar'` en cada diálogo. El texto visible "Llamando ..." no cambia; solo cambia la etiqueta semántica.
+
+Para los textos que genera Material, como el anuncio "Pestaña 1 de 3" de `NavigationBar`, cada `MaterialApp` fija el idioma con `locale: Locale('es', 'ES')` y usa los delegates de `flutter_localizations` (`GlobalMaterialLocalizations`, `GlobalWidgetsLocalizations` y `GlobalCupertinoLocalizations`). La configuración compartida vive en `lib/theme/app_localizations.dart`. En Android, `android:localeConfig` y `localeFilters` declaran el español como único idioma de la app, para que el lector de pantalla use la voz en español.
+
+- **Alternativa descartada:** un delegate propio que herede de `DefaultMaterialLocalizations` y solo traduzca `tabLabel`. Deja el resto de los textos de Material en inglés y obliga a mantener a mano cada texto nuevo. `flutter_localizations` es parte del SDK de Flutter, así que no agrega un paquete de terceros.
 
 ### 7. Separar contenido y dependencias para poder probar
 

@@ -3,6 +3,7 @@ import 'package:amaia/pages/close_page.dart';
 import 'package:amaia/pages/config_page.dart';
 import 'package:amaia/pages/home_page.dart';
 import 'package:amaia/pages/info_page.dart';
+import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/widgets/location_disclosure.dart';
 import 'package:flutter/foundation.dart';
@@ -18,6 +19,9 @@ void main() {
   Widget themed(Widget home) => MaterialApp(
         theme: AppTheme.light,
         builder: AppTheme.builder,
+        locale: appLocale,
+        supportedLocales: appSupportedLocales,
+        localizationsDelegates: appLocalizationsDelegates,
         home: home,
       );
 
@@ -45,6 +49,17 @@ void main() {
 
     testWidgets('etiquetas, contraste y escala', (tester) async {
       await expectScreenAccessible(tester, shell);
+    });
+
+    testWidgets('las pestañas se anuncian en español', (tester) async {
+      configureScreen(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(shell());
+      await tester.pump();
+      final order = readingOrder(tester);
+      expect(order.any((label) => label.contains('Pestaña 1 de 3')), isTrue);
+      expect(order.any((label) => label.contains('Tab ')), isFalse);
+      handle.dispose();
     });
   });
 

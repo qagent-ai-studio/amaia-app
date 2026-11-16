@@ -14,7 +14,7 @@ EXTERNAL SOURCES:
 
 CHECKOUT OPTIONS:
   MKBeaconXDButton:
-    :commit: b19bfabae1961c84a38f413e82694f935abb2d39
+    :commit: 94e28a32035185b86a65f2d0df99d64260de0b82
     :git: https://github.com/BeaconX-Pro/14-iOS-MKButton-SDK.git
 
 SPEC CHECKSUMS:

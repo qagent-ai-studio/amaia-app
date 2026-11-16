@@ -43,7 +43,7 @@
 
 ## 6. Lectores de pantalla
 
-- [ ] 6.1 Definir la matriz de verificación (versiones de Android, iOS, TalkBack y VoiceOver) y el guion por pantalla
+- [x] 6.1 Definir la matriz de verificación (versiones de Android, iOS, TalkBack y VoiceOver) y el guion por pantalla
 - [ ] 6.2 Recorrer con TalkBack en un Android real cada pantalla a 100 % y 200 %, y anotar foco, etiqueta y activación
 - [ ] 6.3 Recorrer con VoiceOver en un iPhone real cada pantalla a 100 % y 200 %, y anotar foco, etiqueta y activación
 - [ ] 6.4 Corregir los hallazgos de 6.2 y 6.3, y repetir las pantallas afectadas en ambos lectores
@@ -53,5 +53,6 @@
 
 ## Workflow follow-up
 
+- Antes de 6.2 y 6.3, confirmar que la voz del lector está en español; en el Samsung se corrigió el motor TTS y el caso quedó documentado en `docs/verificacion_lectores_pantalla.md`.
 - Revalidar las 123 h con TalkBack y VoiceOver incluidos, y confirmar si `lib/pages/ble_button` cabe, antes de continuar.
 - Archivar el cambio cuando la sección 6 esté completa y la revisión del proyecto esté cerrada.

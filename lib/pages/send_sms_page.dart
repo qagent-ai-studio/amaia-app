@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:amaia/services/call-service.dart';
 import 'package:amaia/pages/send_sms_view.dart';
 import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +22,9 @@ class SendSmsPage extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: AppTheme.builder,
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: const Scaffold(
         body: SafeArea(child: _SendSms()),
       ),

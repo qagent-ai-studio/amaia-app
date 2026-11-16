@@ -1,6 +1,7 @@
 import 'package:amaia/pages/config_page.dart';
 import 'package:amaia/pages/info_page.dart';
 import 'package:amaia/pages/send_sms_page.dart';
+import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -15,6 +16,9 @@ class HomePage extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             builder: AppTheme.builder,
+            locale: appLocale,
+            supportedLocales: appSupportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
             home: const Scaffold(
               body: HomeShell(),
             )));

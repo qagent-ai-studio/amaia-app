@@ -4,6 +4,7 @@ import 'package:amaia/db/database_helper.dart';
 import 'package:amaia/models/information.dart';
 import 'package:amaia/pages/check_step_phone_page.dart';
 import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_text_styles.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/widgets/app_logo.dart';
@@ -20,6 +21,9 @@ class ClosePage extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: AppTheme.builder,
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: const Scaffold(
         body: SafeArea(child: _Close()),
       ),

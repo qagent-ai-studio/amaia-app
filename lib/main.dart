@@ -5,6 +5,7 @@ import 'package:amaia/models/information.dart';
 import 'package:amaia/pages/check_step_phone_page.dart';
 import 'package:amaia/pages/close_page.dart';
 import 'package:amaia/pages/home_page.dart';
+import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -86,6 +87,9 @@ class NavigationApp extends StatelessWidget {
       theme: AppTheme.light,
       builder: AppTheme.builder,
       navigatorKey: navigatorKey,
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: const NavigationToHome(),
     );
   }
@@ -126,6 +130,9 @@ class _NavigationToHomeState extends State<NavigationToHome> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: AppTheme.builder,
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: statusActive == '1' ? const HomePage() : const CheckPhoneStepPage(),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_text_styles.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +35,26 @@ void main() {
 
     test('el texto por defecto del tema tiene al menos 16 sp', () {
       expect(AppTheme.light.textTheme.bodyMedium!.fontSize, 16);
+    });
+  });
+
+  group('appLocalizationsDelegates', () {
+    testWidgets('las pestañas se anuncian en español', (tester) async {
+      late MaterialLocalizations localizations;
+      await tester.pumpWidget(MaterialApp(
+        locale: appLocale,
+        supportedLocales: appSupportedLocales,
+        localizationsDelegates: appLocalizationsDelegates,
+        home: Builder(builder: (context) {
+          localizations = MaterialLocalizations.of(context);
+          return const SizedBox.shrink();
+        }),
+      ));
+
+      expect(
+        localizations.tabLabel(tabIndex: 2, tabCount: 3),
+        'Pestaña 2 de 3',
+      );
     });
   });
 

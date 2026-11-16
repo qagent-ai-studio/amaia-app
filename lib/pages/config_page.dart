@@ -4,6 +4,7 @@ import 'package:amaia/services/call-service.dart';
 import 'package:amaia/services/geolocation-service.dart';
 import 'package:amaia/services/sms-service.dart';
 import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_text_styles.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/widgets/app_logo.dart';
@@ -25,6 +26,9 @@ class ConfigPage extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: AppTheme.builder,
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: const Scaffold(
         body: SafeArea(child: _Config()),
       ),
@@ -97,6 +101,7 @@ class _ConfigState extends State<_Config> {
       if (context.mounted) {
         showDialog<String>(
             context: context,
+            barrierLabel: 'Cerrar',
             builder: (BuildContext context) => AlertDialog(
                   scrollable: true,
                   title: const Text('Validador de Permiso'),
@@ -132,6 +137,7 @@ class _ConfigState extends State<_Config> {
       if (context.mounted) {
         showDialog<String>(
             context: context,
+            barrierLabel: 'Cerrar',
             builder: (BuildContext context) => AlertDialog(
                   scrollable: true,
                   title: const Text('Resultado de verificación'),

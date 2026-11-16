@@ -4,6 +4,7 @@ import 'package:amaia/services/call-service.dart';
 import 'package:amaia/services/geolocation-service.dart';
 import 'package:amaia/services/sms-service.dart';
 import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_text_styles.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/widgets/app_logo.dart';
@@ -21,6 +22,9 @@ class InfoPage extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: AppTheme.builder,
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: const Scaffold(
         body: SafeArea(child: _Info()),
       ),
@@ -86,6 +90,7 @@ class _InfoState extends State<_Info> {
       if (context.mounted) {
         showDialog<String>(
             context: context,
+            barrierLabel: 'Cerrar',
             builder: (BuildContext context) => AlertDialog(
                   scrollable: true,
                   title: const Text('Validador de Permiso'),
@@ -121,6 +126,7 @@ class _InfoState extends State<_Info> {
       if (context.mounted) {
         showDialog<String>(
             context: context,
+            barrierLabel: 'Cerrar',
             builder: (BuildContext context) => AlertDialog(
                   scrollable: true,
                   title: const Text('Resultado de verificación'),
@@ -191,6 +197,7 @@ class _InfoState extends State<_Info> {
   }
 
   Widget cardExecutive() {
+    final showIcon = MediaQuery.textScaleFactorOf(context) < 2.0;
     return _infoCard(
       color: AppColors.brandFill,
       icon: Icons.call,
@@ -200,11 +207,13 @@ class _InfoState extends State<_Info> {
       actions: [
         _cardTextButton(label: 'Llamar', onPressed: _callExecutive),
       ],
+      showIcon: showIcon,
     );
   }
 
   Widget cardPermissions() {
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+    final showIcon = MediaQuery.textScaleFactorOf(context) < 2.0;
     return _infoCard(
       color: AppColors.infoFill,
       icon: Icons.settings,
@@ -222,10 +231,12 @@ class _InfoState extends State<_Info> {
         if (isAndroid)
           _cardTextButton(label: 'SMS', onPressed: () => _showMyDialog('SMS')),
       ],
+      showIcon: showIcon,
     );
   }
 
   Widget cardCheckLocation() {
+    final showIcon = MediaQuery.textScaleFactorOf(context) < 2.0;
     return _infoCard(
       color: AppColors.successFill,
       icon: Icons.location_pin,
@@ -263,6 +274,7 @@ class _InfoState extends State<_Info> {
           ),
         ),
       ],
+      showIcon: showIcon,
     );
   }
 
@@ -291,31 +303,46 @@ class _InfoState extends State<_Info> {
     required String subtitle,
     required List<Widget> actions,
     WrapAlignment alignment = WrapAlignment.end,
+    bool showIcon = true,
   }) {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: const EdgeInsets.all(15),
-      elevation: 5,
-      color: color,
-      child: Column(
-        children: <Widget>[
-          ListTile(
-            contentPadding: const EdgeInsets.fromLTRB(15, 10, 25, 0),
-            title: Text(
-              title,
-              style: AppTextStyles.titleSmall.copyWith(color: AppColors.onFill),
+    // Los textos (título + subtítulo) SIEMPRE se muestran.
+    // Solo el ícono se oculta al zoom 200%+ para evitar redundancia.
+    final showLeadingIcon = showIcon && MediaQuery.textScaleFactorOf(context) < 2.0;
+
+    return MergeSemantics(
+      child: Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        margin: const EdgeInsets.all(15),
+        elevation: 5,
+        color: color,
+        child: Column(
+          children: [
+            // ListTile SEMPRE visible con sus textos
+            ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(15, 10, 25, 0),
+              title: Text(
+                title,
+                style: AppTextStyles.titleSmall.copyWith(color: AppColors.onFill),
+              ),
+              subtitle: Text(
+                subtitle,
+                style: AppTextStyles.body.copyWith(color: AppColors.onFill),
+              ),
+              // Solo el ícono lateral cambia según zoom
+              leading: showLeadingIcon ? Icon(icon, color: AppColors.onFill) : null,
             ),
-            subtitle: Text(
-              subtitle,
-              style: AppTextStyles.body.copyWith(color: AppColors.onFill),
+            // Botones: en fila horizontal (zoom normal) o columna (zoom 200%+)
+            SizedBox(
+              width: double.infinity,
+              child: MediaQuery.textScaleFactorOf(context) < 2.0
+                  ? Wrap(alignment: alignment, children: actions)
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: actions,
+                    ),
             ),
-            leading: Icon(icon, color: AppColors.onFill),
-          ),
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(alignment: alignment, children: actions),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -324,10 +351,14 @@ class _InfoState extends State<_Info> {
     required String label,
     required VoidCallback onPressed,
   }) {
-    return TextButton(
-      style: TextButton.styleFrom(foregroundColor: AppColors.onFill),
-      onPressed: onPressed,
-      child: Text(label),
+    return Semantics(
+      button: true,
+      label: label,
+      child: TextButton(
+        style: TextButton.styleFrom(foregroundColor: AppColors.onFill),
+        onPressed: onPressed,
+        child: Text(label),
+      ),
     );
   }
 }

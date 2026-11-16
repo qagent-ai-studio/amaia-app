@@ -48,6 +48,12 @@ class _ScanPageState extends State<ScanPage> {
         backgroundColor: AppColors.white,
         elevation: 0,
         toolbarHeight: AppTheme.toolbarHeight(context),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_rounded,
+              color: AppColors.textPrimary),
+          tooltip: 'Volver',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         title: Text(
           'MK Button BLE',
           softWrap: true,
@@ -331,6 +337,7 @@ class _SavedDeviceTile extends StatelessWidget {
   void _deleteDevice(BuildContext context) {
     showDialog<bool>(
       context: context,
+      barrierLabel: 'Cerrar',
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
         backgroundColor: AppColors.white,

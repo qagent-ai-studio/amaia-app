@@ -117,6 +117,19 @@ void main() {
       });
     }
 
+    testWidgets('BatteryCard anuncia etiqueta y valor separados',
+        (tester) async {
+      configureScreen(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+          _inScaffold(BatteryCard(percent: 74, onRefresh: () {})));
+      await tester.pump();
+      final node = semanticsInReadingOrder(tester)
+          .firstWhere((data) => data.label == 'Batería');
+      expect(node.value, '74%');
+      handle.dispose();
+    });
+
     testWidgets('SettingsCard', (tester) async {
       await expectScreenAccessible(
         tester,
@@ -183,6 +196,7 @@ void main() {
     testWidgets('estado vacio', (tester) async {
       await expectScreenAccessible(
           tester, () => page(const BleButtonDisconnected()));
+      expect(find.byTooltip('Volver'), findsOneWidget);
     });
 
     testWidgets('buscando', (tester) async {
@@ -258,6 +272,21 @@ void main() {
           expect(find.text('Eliminar'), findsOneWidget);
         },
       );
+    });
+
+    testWidgets('la barrera del dialogo se anuncia en espanol',
+        (tester) async {
+      configureScreen(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(page(list));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Eliminar dispositivo'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final order = readingOrder(tester);
+      expect(order, contains('Cerrar'));
+      expect(order, isNot(contains('Dismiss')));
+      handle.dispose();
     });
   });
 

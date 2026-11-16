@@ -45,5 +45,5 @@ Ninguna.
 - **Código:** todas las pantallas y widgets de `lib/pages` y `lib/widgets`, y la configuración de tema en cada `MaterialApp` (8 en total).
 - **Interfaz:** cambian el rojo de SOS, los grises y otros colores de estado, y el texto crece en las pantallas más densas.
 - **Pruebas:** se agregan widget tests de accesibilidad, hoy no existe ninguno, y una verificación manual con TalkBack y VoiceOver en dispositivos Android e iOS con registro de versiones y evidencia.
-- **Dependencias:** no se prevén dependencias nuevas.
+- **Dependencias:** solo se agrega `flutter_localizations`, que es parte del SDK de Flutter, para que los textos de Material, como el anuncio de las pestañas, se lean en español. No se agregan paquetes de terceros. Las etiquetas del botón de volver y de la barrera de los diálogos se declaran además explícitamente en español en cada control.
 - **Cotización:** TalkBack y VoiceOver salen del adicional y entran en el alcance. Además, incluir `lib/pages/ble_button` difiere de la nota del 27 de octubre, que excluía el botón BLE de esta etapa. Hay que confirmar si todo cabe en las 123 h acordadas.

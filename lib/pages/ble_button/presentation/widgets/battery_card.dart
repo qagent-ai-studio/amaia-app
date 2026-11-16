@@ -55,26 +55,32 @@ class BatteryCard extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$percent%',
-                      style: AppTextStyles.display
-                          .copyWith(color: _batteryColor(percent!)),
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: percent! / 100,
-                        minHeight: 8,
-                        backgroundColor: AppColors.divider,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                            _batteryColor(percent!)),
+                child: Semantics(
+                  container: true,
+                  label: 'Batería',
+                  value: '$percent%',
+                  excludeSemantics: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '$percent%',
+                        style: AppTextStyles.display
+                            .copyWith(color: _batteryColor(percent!)),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: percent! / 100,
+                          minHeight: 8,
+                          backgroundColor: AppColors.divider,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                              _batteryColor(percent!)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
