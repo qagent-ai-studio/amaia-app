@@ -1,0 +1,289 @@
+import 'package:amaia/services/push/push_notification_item.dart';
+import 'package:amaia/services/push/push_service.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+class InboxPage extends StatefulWidget {
+  const InboxPage({super.key, required this.source});
+
+  static const String title = 'Avisos';
+  static const String refreshLabel = 'Actualizar avisos';
+  static const String emptyMessage = 'No tienes avisos.';
+  static const String offlineBanner =
+      'Sin conexión. Los avisos pueden no estar actualizados.';
+  static const String offlineEmptyMessage =
+      'No hay conexión para cargar los avisos.';
+  static const String retryLabel = 'Reintentar';
+  static const String loadingLabel = 'Cargando avisos';
+  static const String readLabel = 'Leído';
+  static const String unreadLabel = 'No leído';
+
+  final InboxSource source;
+
+  @override
+  State<InboxPage> createState() => _InboxPageState();
+}
+
+class _InboxPageState extends State<InboxPage> {
+  static final DateFormat _dateFormat = DateFormat('dd/MM/yyyy HH:mm');
+
+  InboxResult? _result;
+  bool _loading = true;
+  String? _highlightedId;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.source.inboxVersion.addListener(_load);
+    widget.source.openedNotification.addListener(_onOpened);
+    _onOpened();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    widget.source.inboxVersion.removeListener(_load);
+    widget.source.openedNotification.removeListener(_onOpened);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: AppColors.pageGradient),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        InboxPage.title,
+                        style: AppTextStyles.heading
+                            .copyWith(color: AppColors.textPrimary),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: InboxPage.refreshLabel,
+                    icon:
+                        const Icon(Icons.refresh, color: AppColors.textPrimary),
+                    onPressed: _loading ? null : _load,
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: _content()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content() {
+    final result = _result;
+    if (result == null) {
+      return const Center(
+        child:
+            CircularProgressIndicator(semanticsLabel: InboxPage.loadingLabel),
+      );
+    }
+    if (result.items.isEmpty) {
+      return result.offline
+          ? _offlineEmpty()
+          : _message(InboxPage.emptyMessage);
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          if (result.offline) _offlineBanner(),
+          for (final item in result.items)
+            _InboxTile(
+              item: item,
+              highlighted: item.id == _highlightedId,
+              dateText: _dateFormat.format(item.sentAt),
+              onOpen: () => _markRead(item),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _offlineBanner() {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.warningTint,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          InboxPage.offlineBanner,
+          style: AppTextStyles.body.copyWith(color: AppColors.warning),
+        ),
+      ),
+    );
+  }
+
+  Widget _offlineEmpty() {
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(
+          InboxPage.offlineEmptyMessage,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: FilledButton(
+            onPressed: _load,
+            child: const Text(InboxPage.retryLabel),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _message(String text) {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    final result = await widget.source.loadInbox();
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+    });
+  }
+
+  void _onOpened() {
+    final id = widget.source.openedNotification.value;
+    if (id == null) return;
+    setState(() => _highlightedId = id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.source.consumeOpenedNotification();
+      _load();
+    });
+  }
+
+  Future<void> _markRead(PushNotificationItem item) async {
+    final result = _result;
+    if (result == null) return;
+    setState(() {
+      _result = InboxResult(
+        items: [
+          for (final current in result.items)
+            current.id == item.id ? current.copyWith(read: true) : current,
+        ],
+        offline: result.offline,
+      );
+    });
+    await widget.source.markRead(item.id);
+  }
+}
+
+class _InboxTile extends StatelessWidget {
+  const _InboxTile({
+    required this.item,
+    required this.highlighted,
+    required this.dateText,
+    required this.onOpen,
+  });
+
+  final PushNotificationItem item;
+  final bool highlighted;
+  final String dateText;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusText = item.read ? InboxPage.readLabel : InboxPage.unreadLabel;
+    return Card(
+      color: AppColors.white,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: highlighted ? AppColors.brand : AppColors.divider,
+          width: highlighted ? 2 : 1,
+        ),
+      ),
+      child: MergeSemantics(
+        child: Semantics(
+          button: !item.read,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: item.read ? null : onOpen,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: AppTextStyles.titleSmall
+                        .copyWith(color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    item.body,
+                    style: AppTextStyles.body
+                        .copyWith(color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        dateText,
+                        style: AppTextStyles.secondary
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                      Text(
+                        statusText,
+                        style: AppTextStyles.secondaryStrong.copyWith(
+                          color: item.read
+                              ? AppColors.textSecondary
+                              : AppColors.brand,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

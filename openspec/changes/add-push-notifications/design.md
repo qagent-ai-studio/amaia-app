@@ -34,6 +34,8 @@ Estado actual que condiciona el enfoque:
 
 `firebase_options.dart` y los archivos nativos se generan con `flutterfire configure` sobre el proyecto de Firebase de Mistatas. Firebase se inicializa en `main()` antes de `runApp` y también en el handler de segundo plano, que corre en un isolate propio.
 
+Si la inicialización falla, por ejemplo porque aún no existen los archivos de configuración, el servicio usa una mensajería deshabilitada: la app arranca, la bandeja funciona contra Amaia web y solo se pierden la recepción y el registro.
+
 - **Alternativa descartada:** inicializar solo desde los archivos nativos, sin `firebase_options.dart`. Exige configuración distinta por plataforma y no sirve para el isolate de segundo plano.
 
 ### 2. Mensajes con `notification` y `data`
@@ -60,7 +62,7 @@ En iOS, el código de Flutter no informa "entregado", para no duplicarlo. El con
 
 ### 5. Notification Service Extension y App Group
 
-Se agrega el target `NotificationService` (`cl.mistatas.amaia.want.NotificationService`) en Swift, sin dependencias de terceros. Recibe el mensaje, hace un `POST` de "entregado" con `URLSession` y entrega el contenido sin cambios. Si el `POST` no termina antes del tiempo límite, la notificación se muestra igual.
+Se agrega el target `NotificationService` (`cl.mistatas.amaia.want.NotificationService`) en Swift, sin dependencias de terceros. Su código, su `Info.plist` y sus entitlements viven en `ios/NotificationService/`; el target se crea en Xcode apuntando a esos archivos, porque requiere el equipo de firma y el App Group de la cuenta de Mistatas. Recibe el mensaje, hace un `POST` de "entregado" con `URLSession` y entrega el contenido sin cambios. Si el `POST` no termina antes del tiempo límite, la notificación se muestra igual.
 
 La extensión es otro proceso y no lee `UserDefaults.standard`. Por eso el App Group `group.cl.mistatas.amaia` comparte un `UserDefaults(suiteName:)` con el teléfono y la URL de estado. `AppDelegate` copia `flutter.phone` y `flutter.URL_PUSH_STATUS` a esa suite en cada arranque, y un `MethodChannel` (`com.mistatas.amaia.shared`) la actualiza cuando la validación del teléfono termina.
 
@@ -70,9 +72,13 @@ La extensión es otro proceso y no lee `UserDefaults.standard`. Por eso el App G
 
 Un servicio único concentra el registro del token, la recepción, la presentación en Android, los estados y la navegación al tocar una notificación. Las llamadas HTTP pasan por un cliente que recibe las URLs desde `.env` (`URL_PUSH_TOKEN`, `URL_PUSH_STATUS` y `URL_NOTIFICATIONS`) y un `http.Client` inyectable, para probarlo sin red ni Firebase. La mensajería de Firebase también queda detrás de una interfaz, para reemplazarla en los tests.
 
-### 7. Registro del token
+### 7. Registro del dispositivo con el Firebase Installation ID
 
-El token se envía al terminar la validación del teléfono, en cada arranque con el teléfono ya validado y en cada `onTokenRefresh`. Si no hay teléfono, no se envía. Un fallo no bloquea nada: se reintenta en el siguiente arranque o renovación. No se guarda el último token enviado, porque reenviarlo en cada arranque es barato y repara un registro perdido en el servidor.
+`firebase_messaging` 17 deja obsoletos `getToken` y `onTokenRefresh` y los reemplaza por `register()` y `onRegistered`, que entrega el Firebase Installation ID (FID) como destino de envío directo. La app usa la API nueva y envía el FID en el campo `token` del registro.
+
+El último FID se guarda en preferencias. Se envía al terminar la validación del teléfono, en cada arranque con el teléfono ya validado y cada vez que `onRegistered` entrega uno. Si no hay teléfono, se guarda pero no se envía. Un fallo no bloquea nada: se reintenta en el siguiente arranque o registro. Reenviarlo en cada arranque es barato y repara un registro perdido en el servidor.
+
+- **Alternativa descartada:** `getToken` y `onTokenRefresh`. Siguen funcionando, pero están marcados como obsoletos y dejarían el contrato con Amaia web atado a una API en retirada.
 
 ### 8. Permiso de notificaciones
 

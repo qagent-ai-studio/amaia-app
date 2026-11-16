@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:amaia/pages/home_page.dart';
 import 'package:amaia/services/call-service.dart';
 import 'package:amaia/services/geolocation-service.dart';
+import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/sms-service.dart';
 import 'package:amaia/theme/app_colors.dart';
 import 'package:amaia/theme/app_localizations.dart';
@@ -83,7 +84,8 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
 
   Future<void> _setPhoneFromStoreLocal(String phone) async {
     final prefs = await SharedPreferences.getInstance();
-    prefs.setString('phone', phone);
+    await prefs.setString('phone', phone);
+    await pushService?.onPhoneValidated();
   }
 
   Future<void> _setNameFromStoreLocal(String name) async {

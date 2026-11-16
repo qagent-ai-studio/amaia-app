@@ -9,7 +9,7 @@ Pod::Spec.new do |s|
   s.platform         = :ios, '14.0'
   s.source           = {
     :git  => 'https://github.com/BeaconX-Pro/14-iOS-MKButton-SDK.git',
-    :branch => 'Developer'
+    :commit => '94e28a32035185b86a65f2d0df99d64260de0b82'
   }
   s.source_files        = 'MKBeaconXDButton/Classes/SDK/**/*.{h,m}'
   s.public_header_files = 'MKBeaconXDButton/Classes/SDK/**/*.h'

@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'package:amaia/services/push/push_store.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
+  static const int version = 4;
+
   static final DatabaseHelper _instance = DatabaseHelper._internal();
 
   factory DatabaseHelper() => _instance;
@@ -23,12 +26,13 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 3,
-      onCreate: _onCreate,
+      version: version,
+      onCreate: onCreate,
+      onUpgrade: onUpgrade,
     );
   }
 
-  Future<void> _onCreate(Database db, int version) async {
+  static Future<void> onCreate(Database db, int version) async {
     await db.execute('''
       CREATE TABLE information(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -36,6 +40,14 @@ class DatabaseHelper {
         value INTEGER
       )
     ''');
+    await PushStore.createTables(db);
+  }
+
+  static Future<void> onUpgrade(
+      Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 4) {
+      await PushStore.createTables(db);
+    }
   }
 
   Future<void> deleteDatabaseFile(String dbName) async {

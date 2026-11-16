@@ -1,0 +1,325 @@
+import 'package:amaia/services/push/push_message.dart';
+import 'package:amaia/services/push/push_presenter.dart';
+import 'package:amaia/services/push/push_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart';
+
+import 'push_fakes.dart';
+
+void main() {
+  late FakeMessaging messaging;
+  late FakePreferences preferences;
+  late FakePresenter presenter;
+  late FakeServer server;
+
+  setUp(() {
+    messaging = FakeMessaging();
+    preferences = FakePreferences(storedPhone: '+56911111111');
+    presenter = FakePresenter();
+    server = FakeServer();
+  });
+
+  Future<PushService> service({bool isIOS = false}) async => PushService(
+        messaging: messaging,
+        api: server.api(),
+        store: await memoryStore(),
+        preferences: preferences,
+        isIOS: isIOS,
+        presenter: isIOS ? null : presenter,
+        logger: Logger(level: Level.off),
+      );
+
+  const message = PushMessage(
+      id: 'n1', group: 'recordatorio-7', title: 'Recordatorio', body: 'Hoy');
+
+  group('registro del dispositivo', () {
+    test('al abrir la app registra el identificador guardado y pide uno nuevo',
+        () async {
+      preferences.storedRegistrationId = 'fid-guardado';
+      final push = await service();
+      await push.start();
+
+      expect(server.tokenBodies.first, {
+        'phone': '+56911111111',
+        'token': 'fid-guardado',
+        'platform': 'android',
+      });
+      expect(messaging.registerCalls, 1);
+    });
+
+    test('un identificador nuevo se guarda y se registra con el telefono',
+        () async {
+      messaging.idOnRegister = 'fid-nuevo';
+      final push = await service(isIOS: true);
+      await push.start();
+      await pumpEventQueue();
+
+      expect(preferences.storedRegistrationId, 'fid-nuevo');
+      expect(server.tokenBodies.last,
+          {'phone': '+56911111111', 'token': 'fid-nuevo', 'platform': 'ios'});
+    });
+
+    test('sin telefono validado no envia nada', () async {
+      preferences.storedPhone = null;
+      messaging.idOnRegister = 'fid-1';
+      final push = await service();
+      await push.start();
+      await pumpEventQueue();
+
+      expect(server.tokenBodies, isEmpty);
+      expect(preferences.storedRegistrationId, 'fid-1');
+    });
+
+    test('al validar el telefono registra el identificador ya obtenido',
+        () async {
+      preferences.storedPhone = null;
+      messaging.idOnRegister = 'fid-1';
+      final push = await service();
+      await push.start();
+      await pumpEventQueue();
+
+      preferences.storedPhone = '+56922222222';
+      await push.onPhoneValidated();
+      await pumpEventQueue();
+
+      expect(server.tokenBodies.first['phone'], '+56922222222');
+      expect(server.tokenBodies.first['token'], 'fid-1');
+    });
+
+    test('si el registro falla se reintenta en el siguiente arranque',
+        () async {
+      preferences.storedRegistrationId = 'fid-1';
+      server.online = false;
+      final first = await service();
+      await first.start();
+      expect(server.tokenBodies, isEmpty);
+
+      server.online = true;
+      final second = await service();
+      await second.start();
+      expect(server.tokenBodies.single['token'], 'fid-1');
+    });
+  });
+
+  test('al validar el telefono comparte la configuracion con la extension',
+      () async {
+    var syncs = 0;
+    final push = PushService(
+      messaging: messaging,
+      api: server.api(),
+      store: await memoryStore(),
+      preferences: preferences,
+      isIOS: true,
+      syncSharedConfig: () async => syncs++,
+      logger: Logger(level: Level.off),
+    );
+    await push.onPhoneValidated();
+    expect(syncs, 1);
+  });
+
+  group('permiso de notificaciones', () {
+    test('se pide al validar el telefono', () async {
+      final push = await service();
+      await push.onPhoneValidated();
+      expect(messaging.permissionRequests, 1);
+      expect(preferences.requested, isTrue);
+    });
+
+    test('se pide una vez a los usuarios existentes al abrir la app', () async {
+      final push = await service();
+      await push.start();
+      await push.start();
+      expect(messaging.permissionRequests, 1);
+    });
+
+    test('rechazarlo no impide registrar el dispositivo', () async {
+      preferences.storedRegistrationId = 'fid-1';
+      final push = await service();
+      await push.onPhoneValidated();
+      expect(server.tokenBodies.single['token'], 'fid-1');
+    });
+  });
+
+  group('presentacion y entregado', () {
+    test('en Android muestra la notificacion e informa entregado', () async {
+      final push = await service();
+      await push.handleForegroundMessage(message);
+
+      expect(presenter.shown.single.id, 'n1');
+      expect(server.statusBodies.single,
+          {'phone': '+56911111111', 'id': 'n1', 'status': 'delivered'});
+      expect(push.inboxVersion.value, 1);
+    });
+
+    test('en iOS Flutter no muestra ni informa entregado', () async {
+      final push = await service(isIOS: true);
+      await push.handleForegroundMessage(message);
+
+      expect(presenter.shown, isEmpty);
+      expect(server.statusBodies, isEmpty);
+      expect(push.inboxVersion.value, 1);
+    });
+
+    test('si falla la red la notificacion se muestra igual', () async {
+      server.online = false;
+      final push = await service();
+      await push.handleForegroundMessage(message);
+      expect(presenter.shown.single.id, 'n1');
+    });
+
+    test('los mensajes del mismo grupo comparten identificador', () {
+      expect(notificationIdFor('recordatorio-7'),
+          notificationIdFor('recordatorio-7'));
+      expect(notificationIdFor('recordatorio-7'),
+          isNot(notificationIdFor('recordatorio-8')));
+      expect(notificationIdFor('recordatorio-7'), isNonNegative);
+    });
+
+    test('el handler de segundo plano informa entregado solo en Android',
+        () async {
+      expect(
+        await reportDeliveredInBackground(
+            message: message,
+            api: server.api(),
+            phone: '+56911111111',
+            isIOS: false),
+        isTrue,
+      );
+      expect(
+        await reportDeliveredInBackground(
+            message: message,
+            api: server.api(),
+            phone: '+56911111111',
+            isIOS: true),
+        isFalse,
+      );
+      expect(
+        await reportDeliveredInBackground(
+            message: message, api: server.api(), phone: null, isIOS: false),
+        isFalse,
+      );
+      expect(server.statusBodies.single['status'], 'delivered');
+    });
+  });
+
+  group('leido al tocar', () {
+    test('la notificacion que abrio la app se marca como leida', () async {
+      messaging.initial = message;
+      final push = await service();
+      await push.start();
+
+      expect(push.openedNotification.value, 'n1');
+      expect(server.statusBodies.last,
+          {'phone': '+56911111111', 'id': 'n1', 'status': 'read'});
+    });
+
+    test('tocar con la app en segundo plano la marca como leida', () async {
+      final push = await service(isIOS: true);
+      await push.start();
+      messaging.opened.add(message);
+      await pumpEventQueue();
+
+      expect(push.openedNotification.value, 'n1');
+      expect(server.statusBodies.last['status'], 'read');
+    });
+
+    test('tocar una notificacion local de Android la marca como leida',
+        () async {
+      final push = await service();
+      await push.start();
+      presenter.onTap!('n1');
+      await pumpEventQueue();
+
+      expect(push.openedNotification.value, 'n1');
+      expect(server.statusBodies.last['status'], 'read');
+    });
+
+    test('la notificacion local que abrio la app se marca como leida',
+        () async {
+      presenter.payload = 'n9';
+      final push = await service();
+      await push.start();
+      expect(push.openedNotification.value, 'n9');
+    });
+
+    test('consumir la apertura limpia el valor', () async {
+      final push = await service();
+      await push.openNotification('n1');
+      push.consumeOpenedNotification();
+      expect(push.openedNotification.value, isNull);
+    });
+  });
+
+  group('leidos pendientes', () {
+    test('un leido que falla queda pendiente y se envia despues', () async {
+      final push = await service();
+      server.online = false;
+      await push.markRead('n1');
+      expect(server.statusBodies, isEmpty);
+
+      server.online = true;
+      await push.flushPendingReads();
+      expect(server.statusBodies.single,
+          {'phone': '+56911111111', 'id': 'n1', 'status': 'read'});
+
+      await push.flushPendingReads();
+      expect(server.statusBodies, hasLength(1));
+    });
+  });
+
+  group('bandeja', () {
+    Map<String, Object?> item(String id, String sentAt, {bool read = false}) =>
+        {
+          'id': id,
+          'title': 'Aviso $id',
+          'body': 'Texto $id',
+          'sent_at': sentAt,
+          'read': read,
+        };
+
+    test('con conexion usa el servidor, ordena y cuenta no leidos', () async {
+      server.notifications = [
+        item('a', '2026-11-10T10:00:00Z', read: true),
+        item('b', '2026-11-16T10:00:00Z'),
+      ];
+      final push = await service();
+      final result = await push.loadInbox();
+
+      expect(result.offline, isFalse);
+      expect(result.items.map((i) => i.id), ['b', 'a']);
+      expect(push.unreadCount.value, 1);
+    });
+
+    test('sin conexion muestra la ultima copia guardada', () async {
+      server.notifications = [item('a', '2026-11-16T10:00:00Z')];
+      final push = await service();
+      await push.loadInbox();
+
+      server.online = false;
+      final result = await push.loadInbox();
+      expect(result.offline, isTrue);
+      expect(result.items.single.id, 'a');
+    });
+
+    test('un leido pendiente se muestra como leido', () async {
+      server.notifications = [item('a', '2026-11-16T10:00:00Z')];
+      final push = await service();
+      await push.loadInbox();
+
+      server.online = false;
+      await push.markRead('a');
+      final offline = await push.loadInbox();
+      expect(offline.items.single.read, isTrue);
+      expect(push.unreadCount.value, 0);
+    });
+
+    test('al abrir la bandeja se reenvian los leidos pendientes', () async {
+      final push = await service();
+      server.online = false;
+      await push.markRead('a');
+      server.online = true;
+      await push.loadInbox();
+      expect(server.statusBodies.single['id'], 'a');
+    });
+  });
+}

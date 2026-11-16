@@ -12,14 +12,9 @@ EXTERNAL SOURCES:
   MKBeaconXDButton:
     :podspec: "./MKBeaconXDButton.podspec"
 
-CHECKOUT OPTIONS:
-  MKBeaconXDButton:
-    :commit: 94e28a32035185b86a65f2d0df99d64260de0b82
-    :git: https://github.com/BeaconX-Pro/14-iOS-MKButton-SDK.git
-
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  MKBeaconXDButton: cdbbbebacc922cbbb9626c4ed30861da1d246c5e
+  MKBeaconXDButton: 501670d3cdf4f2adb7596ad04c3efe3bbdcd6b8d
 
 PODFILE CHECKSUM: c57acee784171592343ef4a3bae6abdfb33e3932
 

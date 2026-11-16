@@ -1,0 +1,107 @@
+import 'dart:convert';
+
+import 'package:amaia/services/push/push_api.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+void main() {
+  late List<http.Request> requests;
+
+  PushApi apiReturning(int status, [String body = '']) {
+    requests = [];
+    return PushApi(
+      client: MockClient((request) async {
+        requests.add(request);
+        return http.Response.bytes(utf8.encode(body), status);
+      }),
+      tokenUrl: 'https://api.test/push/token',
+      statusUrl: 'https://api.test/push/status',
+      notificationsUrl: 'https://api.test/push/notifications',
+    );
+  }
+
+  test('registerToken envia telefono, identificador y plataforma', () async {
+    final api = apiReturning(200);
+    await api.registerToken(
+        phone: '+56911111111', token: 'fid-1', platform: 'android');
+
+    expect(requests.single.method, 'POST');
+    expect(requests.single.url.toString(), 'https://api.test/push/token');
+    expect(requests.single.headers['Content-Type'],
+        startsWith('application/json'));
+    expect(jsonDecode(requests.single.body), {
+      'phone': '+56911111111',
+      'token': 'fid-1',
+      'platform': 'android',
+    });
+  });
+
+  test('reportStatus envia entregado y leido', () async {
+    final api = apiReturning(204);
+    await api.reportStatus(
+        phone: '+56911111111', id: 'n1', status: PushStatus.delivered);
+    await api.reportStatus(
+        phone: '+56911111111', id: 'n1', status: PushStatus.read);
+
+    expect(requests.map((r) => r.url.toString()),
+        everyElement('https://api.test/push/status'));
+    expect(jsonDecode(requests[0].body)['status'], 'delivered');
+    expect(jsonDecode(requests[1].body),
+        {'phone': '+56911111111', 'id': 'n1', 'status': 'read'});
+  });
+
+  test('fetchNotifications pide la bandeja del telefono y la interpreta',
+      () async {
+    final api = apiReturning(
+      200,
+      jsonEncode({
+        'notifications': [
+          {
+            'id': 'n1',
+            'title': 'Recordatorio',
+            'body': 'Tomar el medicamento',
+            'sent_at': '2026-11-16T10:00:00Z',
+            'read': false,
+          },
+        ],
+      }),
+    );
+
+    final items = await api.fetchNotifications('+56911111111');
+
+    expect(requests.single.method, 'GET');
+    expect(requests.single.url.queryParameters['phone'], '+56911111111');
+    expect(items.single.id, 'n1');
+    expect(items.single.title, 'Recordatorio');
+    expect(items.single.read, isFalse);
+    expect(items.single.sentAt.toUtc(), DateTime.utc(2026, 11, 16, 10));
+  });
+
+  test('una respuesta fuera de 2xx lanza PushApiException', () async {
+    final api = apiReturning(500);
+    expect(
+      () => api.reportStatus(
+          phone: '+56911111111', id: 'n1', status: PushStatus.read),
+      throwsA(isA<PushApiException>()),
+    );
+  });
+
+  test('una URL vacia lanza PushApiException sin hacer la solicitud', () async {
+    requests = [];
+    final api = PushApi(
+      client: MockClient((request) async {
+        requests.add(request);
+        return http.Response('', 200);
+      }),
+      tokenUrl: '',
+      statusUrl: '',
+      notificationsUrl: '',
+    );
+    await expectLater(
+      api.registerToken(phone: '1', token: 't', platform: 'ios'),
+      throwsA(isA<PushApiException>()),
+    );
+    expect(requests, isEmpty);
+  });
+}

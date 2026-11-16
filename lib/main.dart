@@ -5,6 +5,7 @@ import 'package:amaia/models/information.dart';
 import 'package:amaia/pages/check_step_phone_page.dart';
 import 'package:amaia/pages/close_page.dart';
 import 'package:amaia/pages/home_page.dart';
+import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +30,14 @@ Future main() async {
     final prefs = await SharedPreferences.getInstance();
     final smsUrl = dotenv.env['URL_SMS_IOS'];
     if (smsUrl != null) await prefs.setString('URL_SMS_IOS', smsUrl);
+    final pushStatusUrl = dotenv.env['URL_PUSH_STATUS'];
+    if (pushStatusUrl != null) {
+      await prefs.setString('URL_PUSH_STATUS', pushStatusUrl);
+    }
   }
+
+  final push = await createPushService();
+  unawaited(startPushService(push));
 
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])
       .then((value) => runApp(const NavigationApp()));

@@ -6,6 +6,9 @@ import workmanager_apple
 
 @objc class AppDelegate: FlutterAppDelegate {
 
+    static let appGroup = "group.cl.mistatas.amaia"
+    private static let sharedKeys = ["flutter.phone", "flutter.URL_PUSH_STATUS"]
+
     private var mkButtonChannel: MkButtoniOSChannel?
 
     override func application(
@@ -17,6 +20,7 @@ import workmanager_apple
 
         GeneratedPluginRegistrant.register(with: self)
         UNUserNotificationCenter.current().delegate = self
+        AppDelegate.syncSharedConfig()
 
         if let controller = window?.rootViewController as? FlutterViewController {
             let flutterChannel = FlutterMethodChannel(
@@ -26,6 +30,19 @@ import workmanager_apple
             mkButtonChannel = MkButtoniOSChannel(channel: flutterChannel)
             flutterChannel.setMethodCallHandler { [weak self] call, result in
                 self?.mkButtonChannel?.handle(call, result: result)
+            }
+
+            let sharedChannel = FlutterMethodChannel(
+                name: "com.mistatas.amaia.shared",
+                binaryMessenger: controller.binaryMessenger
+            )
+            sharedChannel.setMethodCallHandler { call, result in
+                guard call.method == "syncSharedConfig" else {
+                    result(FlutterMethodNotImplemented)
+                    return
+                }
+                AppDelegate.syncSharedConfig()
+                result(nil)
             }
         }
 
@@ -41,10 +58,26 @@ import workmanager_apple
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
     }
 
+    static func syncSharedConfig() {
+        guard let shared = UserDefaults(suiteName: appGroup) else { return }
+        let standard = UserDefaults.standard
+        for key in sharedKeys {
+            if let value = standard.string(forKey: key) {
+                shared.set(value, forKey: key)
+            } else {
+                shared.removeObject(forKey: key)
+            }
+        }
+    }
+
     override func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if notification.request.trigger is UNPushNotificationTrigger {
+            super.userNotificationCenter(center, willPresent: notification, withCompletionHandler: completionHandler)
+            return
+        }
         completionHandler([.alert, .sound])
     }
 }
