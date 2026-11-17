@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:amaia/db/database_helper.dart';
+import 'package:amaia/firebase_options.dart';
 import 'package:amaia/services/push/push_api.dart';
 import 'package:amaia/services/push/push_messaging.dart';
 import 'package:amaia/services/push/push_preferences.dart';
@@ -22,7 +23,7 @@ const MethodChannel _sharedConfigChannel =
 @pragma('vm:entry-point')
 Future<void> pushBackgroundHandler(RemoteMessage message) async {
   if (Platform.isIOS) return;
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await dotenv.load(fileName: '.env');
   final phone = await SharedPushPreferences().phone();
   await reportDeliveredInBackground(
@@ -37,7 +38,8 @@ Future<PushService> createPushService() async {
   final logger = Logger();
   PushMessaging messaging = const DisabledPushMessaging();
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform);
     final firebase = FirebasePushMessaging(FirebaseMessaging.instance);
     FirebaseMessaging.onBackgroundMessage(pushBackgroundHandler);
     if (Platform.isIOS) await firebase.configureForegroundPresentation();

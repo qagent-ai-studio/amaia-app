@@ -3,7 +3,7 @@
 ## 1. Configuración de Firebase y plataformas
 
 - [ ] 1.1 Obtener de la cuenta de Mistatas el proyecto de Firebase, la llave APNs cargada en Firebase y el acceso para crear el App Group y el identificador de la extensión, y verificar que la app de Android (`cl.mistatas.amaia`) y la de iOS (`cl.mistatas.amaia.want`) aparecen registradas en el proyecto
-- [ ] 1.2 Ejecutar `flutterfire configure` para generar `firebase_options.dart`, `google-services.json` y `GoogleService-Info.plist`, agregar el plugin de Google Services en Gradle, y verificar que `flutter build apk --debug` y `flutter build ios --no-codesign` compilan
+- [x] 1.2 Ejecutar `flutterfire configure` para generar `firebase_options.dart`, `google-services.json` y `GoogleService-Info.plist`, agregar el plugin de Google Services en Gradle, y verificar que `flutter build apk --debug` y `flutter build ios --no-codesign` compilan
 - [ ] 1.3 Agregar en iOS la capability Push Notifications, `remote-notification` en `UIBackgroundModes` y el App Group `group.cl.mistatas.amaia`, y verificar en Xcode que el archivo `.entitlements` contiene `aps-environment` y el App Group
 - [x] 1.4 Agregar `flutter_local_notifications` y, como dependencia de desarrollo, `sqflite_common_ffi`, y verificar que `flutter pub get` y `flutter analyze` no agregan problemas
 
