@@ -16,7 +16,7 @@
 
 ## 3. Presentación y estados
 
-- [ ] 3.1 Crear el canal de Android "Avisos y recordatorios" (`avisos_recordatorios`, importancia alta) al iniciar la app, y verificar en los ajustes de Android que aparece separado de los canales del botón BLE
+- [x] 3.1 Crear el canal de Android "Avisos y recordatorios" (`avisos_recordatorios`, importancia alta) al iniciar la app, y verificar en los ajustes de Android que aparece separado de los canales del botón BLE
 - [x] 3.2 Publicar en Android las notificaciones recibidas en primer plano con `flutter_local_notifications`, con un identificador derivado de `group`, y verificar con un test unitario que dos mensajes del mismo `group` usan el mismo identificador
 - [ ] 3.3 Hacer que `willPresent` de `AppDelegate` llame a `super` para las notificaciones remotas y mantenga `[.alert, .sound]` para las locales, configurar la presentación en primer plano de iOS, y verificar en un iPhone que se muestran tanto una push con la app abierta como la alerta local del botón BLE
 - [x] 3.4 Informar "entregado" en Android desde `onMessage` y desde el handler de segundo plano, y no hacerlo desde Flutter en iOS, y verificar con tests unitarios ambas plataformas y que un fallo de red no impide mostrar la notificación
@@ -33,7 +33,7 @@
 
 - [x] 5.1 Crear la pantalla de bandeja con la lista desde `URL_NOTIFICATIONS`, la copia local, los estados vacío, sin conexión y sin copia, y la actualización manual, y verificar con widget tests cada estado
 - [x] 5.2 Marcar como leída una notificación abierta desde la bandeja y actualizar la lista cuando llega una push con la bandeja abierta, y verificar ambos casos con widget tests
-- [x] 5.3 Agregar el destino "Avisos" con la marca de no leídos al `NavigationBar` y el cambio a ese destino cuando el servicio publica un `id`, y verificar con widget tests de `HomeShell` el orden de lectura, la navegación al tocar una notificación y la ausencia de overflow a 200 %
+- [x] 5.3 Agregar el destino "Notificaciones" con la marca de no leídos al `NavigationBar` y el cambio a ese destino cuando el servicio publica un `id`, y verificar con widget tests de `HomeShell` el orden de lectura, la navegación al tocar una notificación y la ausencia de overflow a 200 %
 - [x] 5.4 Aplicar la accesibilidad a la bandeja (un solo nodo por notificación con título, texto, fecha y estado; colores y estilos del tema) y verificar con el harness de `test/accessibility` etiquetas, contraste y overflow a 100 % y 200 %
 
 ## 6. Contrato y verificación integral

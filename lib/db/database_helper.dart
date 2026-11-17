@@ -4,7 +4,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
-  static const int version = 4;
+  static const int version = 5;
 
   static final DatabaseHelper _instance = DatabaseHelper._internal();
 
@@ -47,6 +47,8 @@ class DatabaseHelper {
       Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 4) {
       await PushStore.createTables(db);
+    } else if (oldVersion < 5) {
+      await PushStore.addTypeColumn(db);
     }
   }
 

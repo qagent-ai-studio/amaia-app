@@ -48,7 +48,7 @@ void main() {
           onUpgrade: DatabaseHelper.onUpgrade,
         ));
 
-    expect(await v4.getVersion(), 4);
+    expect(await v4.getVersion(), DatabaseHelper.version);
     expect(
         await tables(v4),
         containsAll(
@@ -57,6 +57,43 @@ void main() {
       {'id': 1, 'name': 'alive', 'value': 2},
     ]);
     await v4.close();
+    await databaseFactoryFfi.deleteDatabase(path);
+  });
+
+  test('la migracion desde la version 4 agrega el tipo sin perder la bandeja',
+      () async {
+    final path =
+        '${await databaseFactoryFfi.getDatabasesPath()}/migracion_v4.db';
+    await databaseFactoryFfi.deleteDatabase(path);
+
+    final v4 = await databaseFactoryFfi.openDatabase(path,
+        options: OpenDatabaseOptions(
+          version: 4,
+          onCreate: (db, _) => db.execute(
+              'CREATE TABLE push_notifications(id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, sent_at INTEGER NOT NULL, read INTEGER NOT NULL)'),
+        ));
+    await v4.insert('push_notifications',
+        {'id': 'a', 'title': 'T', 'body': 'B', 'sent_at': 1, 'read': 0});
+    await v4.close();
+
+    final v5 = await databaseFactoryFfi.openDatabase(path,
+        options: OpenDatabaseOptions(
+          version: DatabaseHelper.version,
+          onCreate: DatabaseHelper.onCreate,
+          onUpgrade: DatabaseHelper.onUpgrade,
+        ));
+
+    expect(await v5.query('push_notifications'), [
+      {
+        'id': 'a',
+        'title': 'T',
+        'body': 'B',
+        'sent_at': 1,
+        'read': 0,
+        'type': 'info'
+      },
+    ]);
+    await v5.close();
     await databaseFactoryFfi.deleteDatabase(path);
   });
 }

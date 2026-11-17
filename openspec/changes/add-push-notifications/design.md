@@ -78,7 +78,9 @@ Un servicio único concentra el registro del token, la recepción, la presentaci
 
 El último FID se guarda en preferencias. Se envía al terminar la validación del teléfono, en cada arranque con el teléfono ya validado y cada vez que `onRegistered` entrega uno. Si no hay teléfono, se guarda pero no se envía. Un fallo no bloquea nada: se reintenta en el siguiente arranque o registro. Reenviarlo en cada arranque es barato y repara un registro perdido en el servidor.
 
-- **Alternativa descartada:** `getToken` y `onTokenRefresh`. Siguen funcionando, pero están marcados como obsoletos y dejarían el contrato con Amaia web atado a una API en retirada.
+El registro por FID viene desactivado en los SDK nativos y se activa con `firebase_messaging_installation_id_enabled` en el `AndroidManifest.xml` y `FirebaseMessagingInstallationIdEnabled` en el `Info.plist`. Con eso los SDK dejan de generar tokens de FCM. En el contrato el campo se llama `fid`, y Amaia web envía con `message.fid`, soportado por la Firebase Admin SDK desde la versión 14 (`FidMessage`), que marca `token` como obsoleto.
+
+- **Alternativa descartada:** `getToken` y `onTokenRefresh`. Siguen funcionando, pero están marcados como obsoletos en la app y en la Admin SDK, y dejarían el contrato con Amaia web atado a una API en retirada. El FID además es más estable que el token, que Firebase renueva periódicamente.
 
 ### 8. Permiso de notificaciones
 
@@ -90,9 +92,9 @@ Cuando falla el envío de "leído" desde Flutter, el estado se guarda en una tab
 
 ### 10. Bandeja
 
-- **Acceso:** un cuarto destino "Avisos" en el `NavigationBar`, con una marca que muestra la cantidad de no leídos.
+- **Acceso:** un cuarto destino "Notificaciones" en el `NavigationBar`, con una marca que muestra la cantidad de no leídos.
 - **Datos:** `GET URL_NOTIFICATIONS?phone=` es la fuente. La respuesta completa se guarda en una tabla `push_notifications` y se muestra cuando no hay conexión, con un aviso de que puede no estar actualizada.
-- **Tocar una notificación:** `getInitialMessage`, `onMessageOpenedApp` y la respuesta de `flutter_local_notifications` publican el `id` en un `ValueNotifier` del servicio. `HomeShell` lo escucha, cambia al destino "Avisos" y la bandeja marca el elemento como leído y lo resalta. Así se evita depender del `navigatorKey` a través de los `MaterialApp` anidados.
+- **Tocar una notificación:** `getInitialMessage`, `onMessageOpenedApp` y la respuesta de `flutter_local_notifications` publican el `id` en un `ValueNotifier` del servicio. `HomeShell` lo escucha, cambia al destino "Notificaciones" y la bandeja marca el elemento como leído y lo resalta. Así se evita depender del `navigatorKey` a través de los `MaterialApp` anidados.
 - **Accesibilidad:** cada elemento usa `MergeSemantics`, con una etiqueta que incluye el título, el texto, la fecha y el estado. Se reutilizan `AppColors`, `AppTextStyles` y el harness de `test/accessibility`.
 
 ### 11. Contrato para Amaia web
@@ -106,13 +108,13 @@ Cuando falla el envío de "leído" desde Flutter, el estado se guarda en una tab
 | Registro, estados y reintentos | Tests unitarios del servicio con un `http.Client` falso y una mensajería falsa |
 | Base local | Tests de la migración 3 → 4 y de la tabla de pendientes con `sqflite_common_ffi` |
 | Bandeja | Widget tests de lista, vacío, sin conexión, marca de leído y accesibilidad a 100 % y 200 % |
-| Navegación | Widget test de `HomeShell` que cambia a "Avisos" al publicar un `id` |
+| Navegación | Widget test de `HomeShell` que cambia a "Notificaciones" al publicar un `id` |
 | Entrega real | Verificación manual en Android e iOS, con la app abierta, en segundo plano y cerrada, enviando con la consola o un script de FCM HTTP v1 |
 
 ## Risks / Trade-offs
 
 - [Cambiar `willPresent` puede afectar las notificaciones locales del botón BLE] → Distinguir remotas y locales por el disparador, y probar la alerta del botón en el dispositivo.
-- [Un cuarto destino en el `NavigationBar` puede no caber a 200 % en 360 dp, como pasó con "Configuración"] → Usar la etiqueta corta "Avisos" y cubrirla con el test de overflow existente de `HomeShell`.
+- [Un cuarto destino en el `NavigationBar` puede no caber a 200 % en 360 dp, como pasó con "Configuración"] → La etiqueta "Notificaciones" se cubre con el test de overflow a 200 % de `HomeShell`.
 - [Los endpoints de Amaia web no existen] → Desarrollar contra el contrato con clientes falsos, y dejar la integración real como verificación separada.
 - [La configuración depende de las cuentas de Mistatas: proyecto de Firebase, llave APNs y perfiles de la app y la extensión] → Pedirlos al iniciar; sin ellos no se pueden probar las pushes reales.
 - [Samsung y otros fabricantes restringen apps en segundo plano] → En Android, la notificación la muestra el sistema; si el handler no corre, solo se pierde el "entregado" de esa push.

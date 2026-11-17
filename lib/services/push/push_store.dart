@@ -6,6 +6,11 @@ class PushStore {
 
   final Future<Database> Function() _database;
 
+  static Future<void> addTypeColumn(DatabaseExecutor db) async {
+    await db.execute(
+        "ALTER TABLE push_notifications ADD COLUMN type TEXT NOT NULL DEFAULT 'info'");
+  }
+
   static Future<void> createTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS push_notifications(
@@ -13,7 +18,8 @@ class PushStore {
         title TEXT NOT NULL,
         body TEXT NOT NULL,
         sent_at INTEGER NOT NULL,
-        read INTEGER NOT NULL
+        read INTEGER NOT NULL,
+        type TEXT NOT NULL DEFAULT 'info'
       )
     ''');
     await db.execute('''

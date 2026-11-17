@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:amaia/services/push/push_api.dart';
+import 'package:amaia/services/push/push_notification_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -21,10 +22,10 @@ void main() {
     );
   }
 
-  test('registerToken envia telefono, identificador y plataforma', () async {
+  test('registerDevice envia telefono, FID y plataforma', () async {
     final api = apiReturning(200);
-    await api.registerToken(
-        phone: '+56911111111', token: 'fid-1', platform: 'android');
+    await api.registerDevice(
+        phone: '+56911111111', fid: 'fid-1', platform: 'android');
 
     expect(requests.single.method, 'POST');
     expect(requests.single.url.toString(), 'https://api.test/push/token');
@@ -32,7 +33,7 @@ void main() {
         startsWith('application/json'));
     expect(jsonDecode(requests.single.body), {
       'phone': '+56911111111',
-      'token': 'fid-1',
+      'fid': 'fid-1',
       'platform': 'android',
     });
   });
@@ -76,6 +77,38 @@ void main() {
     expect(items.single.title, 'Recordatorio');
     expect(items.single.read, isFalse);
     expect(items.single.sentAt.toUtc(), DateTime.utc(2026, 11, 16, 10));
+    expect(items.single.type, PushNotificationType.info);
+  });
+
+  test('fetchNotifications distingue recordatorios del resto', () async {
+    Map<String, Object?> notification(String id, Object? type) => {
+          'id': id,
+          'title': 'Titulo',
+          'body': 'Texto',
+          'sent_at': '2026-11-16T10:00:00Z',
+          'read': false,
+          if (type != null) 'type': type,
+        };
+    final api = apiReturning(
+      200,
+      jsonEncode({
+        'notifications': [
+          notification('r', 'reminder'),
+          notification('i', 'info'),
+          notification('x', 'otro'),
+          notification('s', null),
+        ],
+      }),
+    );
+
+    final items = await api.fetchNotifications('+56911111111');
+
+    expect(items.map((item) => item.type), [
+      PushNotificationType.reminder,
+      PushNotificationType.info,
+      PushNotificationType.info,
+      PushNotificationType.info,
+    ]);
   });
 
   test('una respuesta fuera de 2xx lanza PushApiException', () async {
@@ -99,7 +132,7 @@ void main() {
       notificationsUrl: '',
     );
     await expectLater(
-      api.registerToken(phone: '1', token: 't', platform: 'ios'),
+      api.registerDevice(phone: '1', fid: 'f', platform: 'ios'),
       throwsA(isA<PushApiException>()),
     );
     expect(requests, isEmpty);

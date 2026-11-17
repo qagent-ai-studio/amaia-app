@@ -50,13 +50,17 @@ class FakeInbox implements InboxSource {
 }
 
 PushNotificationItem item(String id,
-        {bool read = false, String? body, DateTime? sentAt}) =>
+        {bool read = false,
+        String? body,
+        DateTime? sentAt,
+        PushNotificationType type = PushNotificationType.info}) =>
     PushNotificationItem(
       id: id,
       title: 'Recordatorio $id',
       body: body ?? 'Tomar el medicamento de la mañana',
       sentAt: sentAt ?? DateTime(2026, 11, 16, 9, 30),
       read: read,
+      type: type,
     );
 
 Widget themed(Widget home) => MaterialApp(
@@ -87,6 +91,21 @@ void main() {
       expect(find.text('16/11/2026 09:30'), findsNWidgets(2));
       expect(find.text(InboxPage.unreadLabel), findsOneWidget);
       expect(find.text(InboxPage.readLabel), findsOneWidget);
+    });
+
+    testWidgets('los recordatorios llevan calendario y el resto informacion',
+        (tester) async {
+      configureScreen(tester);
+      final source = FakeInbox(items: [
+        item('1', type: PushNotificationType.reminder),
+        item('2'),
+        item('3'),
+      ]);
+      await tester.pumpWidget(inboxPage(source));
+      await tester.pump();
+
+      expect(find.byIcon(Icons.calendar_month_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.info_outline_rounded), findsNWidgets(2));
     });
 
     testWidgets('cada aviso se anuncia como un solo elemento', (tester) async {
@@ -218,7 +237,7 @@ void main() {
           ],
         ));
 
-    testWidgets('el destino Avisos aparece despues de Configuracion',
+    testWidgets('el destino Notificaciones aparece despues de Configuracion',
         (tester) async {
       configureScreen(tester);
       final handle = tester.ensureSemantics();
@@ -227,7 +246,7 @@ void main() {
       final order = readingOrder(tester);
       final content = indexOfLabel(order, 'Contenido');
       final config = indexOfLabel(order, 'Configuración');
-      final avisos = indexOfLabel(order, 'Avisos');
+      final avisos = indexOfLabel(order, InboxPage.title);
       expect(content, isNonNegative);
       expect(config, greaterThan(content));
       expect(avisos, greaterThan(config));

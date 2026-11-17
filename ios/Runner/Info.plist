@@ -57,6 +57,8 @@
 	<string>Esta aplicación necesita realizar llamadas para proporcionar su funcionalidad.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>

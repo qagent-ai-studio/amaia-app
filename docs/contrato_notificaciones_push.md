@@ -6,7 +6,7 @@ Documento para el equipo de Amaia web. Describe los endpoints que la app llama y
 
 ```
  App                                  Amaia web                         FCM / APNs
-  |-- POST token {phone, token} -------->| guarda token por telefono         |
+  |-- POST token {phone, fid} ---------->| guarda FID por telefono           |
   |                                      |-- mensaje FCM HTTP v1 ----------->|
   |<------------------------------------------------- notificacion ---------|
   |-- POST status {id, delivered} ------>| (al llegar al dispositivo)        |
@@ -33,7 +33,7 @@ Todas las solicitudes usan `Content-Type: application/json` y codificación UTF-
 
 La app identifica al beneficiario **solo con su número de teléfono**, igual que `URL_CHECK_PHONE` y `URL_CHECK_ALIVE`. No envía credenciales.
 
-**Riesgo aceptado:** quien conozca el teléfono de un beneficiario puede registrar su propio dispositivo, leer su bandeja y marcar recordatorios como leídos, lo que detendría su repetición. Se recomienda que Amaia web registre en la trazabilidad cada cambio de `token` de un teléfono, para que un caso así quede visible.
+**Riesgo aceptado:** quien conozca el teléfono de un beneficiario puede registrar su propio dispositivo, leer su bandeja y marcar recordatorios como leídos, lo que detendría su repetición. Se recomienda que Amaia web registre en la trazabilidad cada cambio de `fid` de un teléfono, para que un caso así quede visible.
 
 ## 4. Registro del dispositivo
 
@@ -42,7 +42,7 @@ La app identifica al beneficiario **solo con su número de teléfono**, igual qu
 ```json
 {
   "phone": "+56912345678",
-  "token": "dGhpcyBpcyBhIEZJRA",
+  "fid": "dGhpcyBpcyBhIEZJRA",
   "platform": "android"
 }
 ```
@@ -50,14 +50,15 @@ La app identifica al beneficiario **solo con su número de teléfono**, igual qu
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `phone` | string | Teléfono validado del beneficiario, en el mismo formato que `URL_CHECK_PHONE` |
-| `token` | string | Firebase Installation ID (FID) del dispositivo. Es el destino de envío directo de FCM (`firebase_messaging` 17, API `register` / `onRegistered`) |
+| `fid` | string | Firebase Installation ID (FID) del dispositivo. Es el destino de envío de FCM: el campo `fid` del mensaje |
 | `platform` | string | `android` o `ios` |
 
 Comportamiento esperado:
 
 - La app lo envía al validar el teléfono, en cada arranque y cada vez que Firebase entrega un identificador nuevo. **Puede llegar repetido**: Amaia web debe tratarlo como una actualización (upsert) por teléfono.
-- Un teléfono tiene un solo dispositivo activo: el último `token` recibido reemplaza al anterior.
-- Si FCM responde que el `token` no está registrado (`UNREGISTERED`), la app fue desinstalada o el dispositivo perdió el registro. Amaia web puede usarlo como alarma técnica.
+- Un teléfono tiene un solo dispositivo activo: el último `fid` recibido reemplaza al anterior.
+- La app ya no genera tokens de registro de FCM: tiene activado el registro por FID (`firebase_messaging_installation_id_enabled` en Android y `FirebaseMessagingInstallationIdEnabled` en iOS). Amaia web no debe enviar con `message.token`.
+- Si FCM responde que el `fid` no está registrado (`UNREGISTERED`), la app fue desinstalada o el dispositivo perdió el registro. Amaia web puede usarlo como alarma técnica.
 
 ## 5. Estados entregado y leído
 
@@ -99,7 +100,8 @@ Respuesta `200`:
       "title": "Recordatorio",
       "body": "Recuerde su control médico del jueves a las 10:00.",
       "sent_at": "2026-11-16T13:00:00Z",
-      "read": false
+      "read": false,
+      "type": "reminder"
     }
   ]
 }
@@ -112,6 +114,7 @@ Respuesta `200`:
 | `body` | string | Texto completo |
 | `sent_at` | string | Fecha y hora de envío en ISO 8601 con zona horaria |
 | `read` | boolean | `true` si Amaia web ya recibió `read` para ese `id` |
+| `type` | string | Opcional. `reminder` para recordatorios (la app muestra un ícono de calendario) o `info` para el resto (ícono de información). Si se omite o trae otro valor, la app lo trata como `info` |
 
 - La app ordena por `sent_at` descendente, así que el orden de la respuesta no importa.
 - La app guarda la última respuesta y la muestra sin conexión. Si Amaia web elimina avisos antiguos, desaparecen de la bandeja en la siguiente carga.
@@ -138,7 +141,7 @@ Los reenvíos de un recordatorio deben usar un `data.id` nuevo en cada envío si
 ```json
 {
   "message": {
-    "token": "dGhpcyBpcyBhIEZJRA",
+    "fid": "dGhpcyBpcyBhIEZJRA",
     "notification": {
       "title": "Recordatorio",
       "body": "Recuerde su control médico del jueves a las 10:00."
@@ -170,7 +173,7 @@ Los reenvíos de un recordatorio deben usar un `data.id` nuevo en cada envío si
 }
 ```
 
-El campo de destino depende de la versión de la API de envío que use Amaia web para el FID registrado; el valor es el `token` recibido en el registro del dispositivo.
+`message.fid` es el `fid` recibido en el registro del dispositivo para ese teléfono. La Firebase Admin SDK lo soporta desde la versión 14 (`FidMessage`), donde `token` queda obsoleto; en Node se envía con `admin.messaging().send({ fid, ... })`.
 
 ### Contenido sensible
 

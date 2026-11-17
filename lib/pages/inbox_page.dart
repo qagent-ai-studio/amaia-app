@@ -8,15 +8,15 @@ import 'package:intl/intl.dart';
 class InboxPage extends StatefulWidget {
   const InboxPage({super.key, required this.source});
 
-  static const String title = 'Avisos';
-  static const String refreshLabel = 'Actualizar avisos';
-  static const String emptyMessage = 'No tienes avisos.';
+  static const String title = 'Notificaciones';
+  static const String refreshLabel = 'Actualizar notificaciones';
+  static const String emptyMessage = 'No tienes notificaciones.';
   static const String offlineBanner =
-      'Sin conexión. Los avisos pueden no estar actualizados.';
+      'Sin conexión. Las notificaciones pueden no estar actualizadas.';
   static const String offlineEmptyMessage =
-      'No hay conexión para cargar los avisos.';
+      'No hay conexión para cargar las notificaciones.';
   static const String retryLabel = 'Reintentar';
-  static const String loadingLabel = 'Cargando avisos';
+  static const String loadingLabel = 'Cargando notificaciones';
   static const String readLabel = 'Leído';
   static const String unreadLabel = 'No leído';
 
@@ -226,57 +226,81 @@ class _InboxTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusText = item.read ? InboxPage.readLabel : InboxPage.unreadLabel;
+    final reminder = item.type == PushNotificationType.reminder;
     return Card(
-      color: AppColors.white,
       margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      color: AppColors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: highlighted ? AppColors.brand : AppColors.divider,
-          width: highlighted ? 2 : 1,
-        ),
+        borderRadius: BorderRadius.circular(12),
+        side: highlighted
+            ? const BorderSide(color: AppColors.brand, width: 2)
+            : BorderSide.none,
       ),
       child: MergeSemantics(
         child: Semantics(
           button: !item.read,
           child: InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             onTap: item.read ? null : onOpen,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Column(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    item.title,
-                    style: AppTextStyles.titleSmall
-                        .copyWith(color: AppColors.textPrimary),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color:
+                          reminder ? AppColors.accentTint : AppColors.infoTint,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      reminder
+                          ? Icons.calendar_month_rounded
+                          : Icons.info_outline_rounded,
+                      color: reminder ? AppColors.accent : AppColors.info,
+                      size: 22,
+                    ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    item.body,
-                    style: AppTextStyles.body
-                        .copyWith(color: AppColors.textPrimary),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      Text(
-                        dateText,
-                        style: AppTextStyles.secondary
-                            .copyWith(color: AppColors.textSecondary),
-                      ),
-                      Text(
-                        statusText,
-                        style: AppTextStyles.secondaryStrong.copyWith(
-                          color: item.read
-                              ? AppColors.textSecondary
-                              : AppColors.brand,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          style: AppTextStyles.bodyStrong
+                              .copyWith(color: AppColors.textPrimary),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 3),
+                        Text(
+                          item.body,
+                          style: AppTextStyles.secondary
+                              .copyWith(color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              dateText,
+                              style: AppTextStyles.secondary
+                                  .copyWith(color: AppColors.textSecondary),
+                            ),
+                            Text(
+                              statusText,
+                              style: AppTextStyles.secondaryStrong.copyWith(
+                                color: item.read
+                                    ? AppColors.textSecondary
+                                    : AppColors.brand,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

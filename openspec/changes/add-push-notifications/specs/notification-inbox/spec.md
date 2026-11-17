@@ -28,6 +28,17 @@ La bandeja SHALL mostrar las notificaciones que Amaia web tiene registradas para
 - **WHEN** el beneficiario reinstala la app y valida el mismo teléfono
 - **THEN** la bandeja muestra las notificaciones anteriores que Amaia web conserva
 
+### Requirement: Notification type
+Cada notificación de la bandeja SHALL mostrar un ícono según su tipo: un calendario para los recordatorios y un ícono de información para el resto. Un tipo ausente o desconocido SHALL tratarse como información.
+
+#### Scenario: Recordatorio
+- **WHEN** Amaia web entrega una notificación con `type` igual a `reminder`
+- **THEN** la bandeja la muestra con el ícono de calendario
+
+#### Scenario: Otra notificación
+- **WHEN** Amaia web entrega una notificación sin `type` o con otro valor
+- **THEN** la bandeja la muestra con el ícono de información
+
 ### Requirement: Offline copy
 La app SHALL conservar una copia local de la última lista obtenida y mostrarla cuando no haya conexión.
 
@@ -69,7 +80,7 @@ La bandeja SHALL mostrar un mensaje cuando no hay notificaciones.
 
 #### Scenario: Sin notificaciones
 - **WHEN** Amaia web no tiene notificaciones para el teléfono
-- **THEN** la bandeja muestra un mensaje que indica que no hay avisos
+- **THEN** la bandeja muestra un mensaje que indica que no hay notificaciones
 
 ### Requirement: Inbox accessibility
 La bandeja SHALL cumplir los requisitos de la capacidad `accessibility`: etiquetas, orden de lectura, escalado hasta 200 %, tamaños base y contraste.

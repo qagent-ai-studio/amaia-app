@@ -39,14 +39,14 @@ class PushApi {
   final String statusUrl;
   final String notificationsUrl;
 
-  Future<void> registerToken({
+  Future<void> registerDevice({
     required String phone,
-    required String token,
+    required String fid,
     required String platform,
   }) async {
     await _post(tokenUrl, {
       'phone': phone,
-      'token': token,
+      'fid': fid,
       'platform': platform,
     });
   }

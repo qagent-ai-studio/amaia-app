@@ -1,5 +1,6 @@
 import 'package:amaia/services/push/push_message.dart';
 import 'package:amaia/services/push/push_presenter.dart';
+import 'package:amaia/services/push/push_notification_item.dart';
 import 'package:amaia/services/push/push_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
@@ -41,7 +42,7 @@ void main() {
 
       expect(server.tokenBodies.first, {
         'phone': '+56911111111',
-        'token': 'fid-guardado',
+        'fid': 'fid-guardado',
         'platform': 'android',
       });
       expect(messaging.registerCalls, 1);
@@ -56,7 +57,22 @@ void main() {
 
       expect(preferences.storedRegistrationId, 'fid-nuevo');
       expect(server.tokenBodies.last,
-          {'phone': '+56911111111', 'token': 'fid-nuevo', 'platform': 'ios'});
+          {'phone': '+56911111111', 'fid': 'fid-nuevo', 'platform': 'ios'});
+    });
+
+    test('no repite un registro que ya salio bien en la misma sesion',
+        () async {
+      preferences.storedRegistrationId = 'fid-1';
+      messaging.idOnRegister = 'fid-1';
+      final push = await service();
+      await push.start();
+      await pumpEventQueue();
+      expect(server.tokenBodies, hasLength(1));
+
+      messaging.registered.add('fid-2');
+      await pumpEventQueue();
+      expect(server.tokenBodies.last['fid'], 'fid-2');
+      expect(server.tokenBodies, hasLength(2));
     });
 
     test('sin telefono validado no envia nada', () async {
@@ -83,7 +99,7 @@ void main() {
       await pumpEventQueue();
 
       expect(server.tokenBodies.first['phone'], '+56922222222');
-      expect(server.tokenBodies.first['token'], 'fid-1');
+      expect(server.tokenBodies.first['fid'], 'fid-1');
     });
 
     test('si el registro falla se reintenta en el siguiente arranque',
@@ -97,7 +113,7 @@ void main() {
       server.online = true;
       final second = await service();
       await second.start();
-      expect(server.tokenBodies.single['token'], 'fid-1');
+      expect(server.tokenBodies.single['fid'], 'fid-1');
     });
   });
 
@@ -136,7 +152,7 @@ void main() {
       preferences.storedRegistrationId = 'fid-1';
       final push = await service();
       await push.onPhoneValidated();
-      expect(server.tokenBodies.single['token'], 'fid-1');
+      expect(server.tokenBodies.single['fid'], 'fid-1');
     });
   });
 
@@ -299,6 +315,20 @@ void main() {
       final result = await push.loadInbox();
       expect(result.offline, isTrue);
       expect(result.items.single.id, 'a');
+    });
+
+    test('la copia guardada conserva el tipo de cada notificacion', () async {
+      server.notifications = [
+        {...item('a', '2026-11-16T10:00:00Z'), 'type': 'reminder'},
+        item('b', '2026-11-15T10:00:00Z'),
+      ];
+      final push = await service();
+      await push.loadInbox();
+
+      server.online = false;
+      final result = await push.loadInbox();
+      expect(result.items.map((i) => i.type),
+          [PushNotificationType.reminder, PushNotificationType.info]);
     });
 
     test('un leido pendiente se muestra como leido', () async {

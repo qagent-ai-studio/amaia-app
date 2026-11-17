@@ -59,6 +59,7 @@ class PushService implements InboxSource {
   final Future<void> Function()? _syncSharedConfig;
   final Logger _logger;
   final List<StreamSubscription<Object>> _subscriptions = [];
+  String? _registeredKey;
 
   final ValueNotifier<int> _inboxVersion = ValueNotifier(0);
   final ValueNotifier<String?> _openedNotification = ValueNotifier(null);
@@ -77,7 +78,7 @@ class PushService implements InboxSource {
 
   Future<void> start() async {
     _subscriptions
-      ..add(_messaging.onRegistered.listen(registerToken))
+      ..add(_messaging.onRegistered.listen(registerDevice))
       ..add(_messaging.onMessage.listen(handleForegroundMessage))
       ..add(_messaging.onMessageOpenedApp
           .listen((message) => openNotification(message.id)));
@@ -96,7 +97,7 @@ class PushService implements InboxSource {
         !await _preferences.permissionRequested()) {
       await _requestPermission();
     }
-    await registerToken();
+    await registerDevice();
     await _registerWithFirebase();
     await flushPendingReads();
   }
@@ -111,11 +112,11 @@ class PushService implements InboxSource {
   Future<void> onPhoneValidated() async {
     await _syncShared();
     await _requestPermission();
-    await registerToken();
+    await registerDevice();
     await _registerWithFirebase();
   }
 
-  Future<void> registerToken([String? newRegistrationId]) async {
+  Future<void> registerDevice([String? newRegistrationId]) async {
     if (newRegistrationId != null) {
       await _preferences.setRegistrationId(newRegistrationId);
     }
@@ -123,9 +124,12 @@ class PushService implements InboxSource {
     final registrationId =
         newRegistrationId ?? await _preferences.registrationId();
     if (phone == null || registrationId == null) return;
+    final key = '$phone|$registrationId';
+    if (key == _registeredKey) return;
     try {
-      await _api.registerToken(
-          phone: phone, token: registrationId, platform: platform);
+      await _api.registerDevice(
+          phone: phone, fid: registrationId, platform: platform);
+      _registeredKey = key;
     } catch (error) {
       _logger
           .w('No se pudo registrar el dispositivo para notificaciones: $error');
