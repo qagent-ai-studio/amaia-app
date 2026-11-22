@@ -89,6 +89,7 @@ class MkButtonBackgroundService : Service() {
 
         private const val RECONNECT_MAX_DELAY_MS = 300_000L
         private const val CONNECT_WATCHDOG_MS = 60_000L
+        private const val CLICK_REPLAY_WINDOW_MS = 3_000L
 
         fun removeDevice(context: Context, mac: String, clearPrefs: Boolean = false) {
             val intent = Intent(context, MkButtonBackgroundService::class.java).apply {
@@ -140,7 +141,6 @@ class MkButtonBackgroundService : Service() {
         var isInitialized: Boolean = false,
         var reconnectAttempts: Int = 0,
         var lastButtonPressAt: Long = 0,
-        var connectedAt: Long = 0,
     )
 
     private val deviceStates = mutableMapOf<String, DeviceState>()
@@ -377,7 +377,6 @@ class MkButtonBackgroundService : Service() {
                 cancelDeviceLostNotification(mac)
                 state.isConnected = true
                 state.reconnectAttempts = 0
-                state.connectedAt = System.currentTimeMillis()
                 android.util.Log.d("MkButtonBgService", "Connected: ${state.config.deviceName} ($mac)")
 
                 val handler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -460,9 +459,8 @@ class MkButtonBackgroundService : Service() {
                         android.util.Log.w("MkButtonBgService", "Ignoring click from ${state.config.deviceName} - not initialized yet")
                         return
                     }
-                    val sinceConnected = System.currentTimeMillis() - state.connectedAt
-                    if (state.connectedAt > 0 && sinceConnected < 6000) {
-                        android.util.Log.w("MkButtonBgService", "Ignoring phantom click from ${state.config.deviceName} (${sinceConnected} ms after connecting)")
+                    if (state.support.isClickSubscriptionSettling(CLICK_REPLAY_WINDOW_MS)) {
+                        android.util.Log.w("MkButtonBgService", "Ignoring replayed click from ${state.config.deviceName} (click notifications just enabled)")
                         return
                     }
                     val now = System.currentTimeMillis()

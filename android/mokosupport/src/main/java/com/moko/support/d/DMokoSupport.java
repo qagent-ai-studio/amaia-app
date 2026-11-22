@@ -293,6 +293,10 @@ public class DMokoSupport extends MokoBleLib {
             mBleConfig.enableClickEventNotify();
     }
 
+    public boolean isClickSubscriptionSettling(long windowMs) {
+        return mBleConfig != null && mBleConfig.isClickSubscriptionSettling(windowMs);
+    }
+
     public void disableClickEventNotify() {
         if (mBleConfig != null)
             mBleConfig.disableClickEventNotify();

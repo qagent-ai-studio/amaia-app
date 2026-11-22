@@ -31,6 +31,7 @@ class MkButtonChannel(
 
     companion object {
         const val CHANNEL_NAME = "com.example.app/mk_button"
+        private const val CLICK_REPLAY_WINDOW_MS = 3_000L
     }
 
     private var scanner: MokoBleScanner? = null
@@ -38,7 +39,6 @@ class MkButtonChannel(
     private var isDeviceConnected = false
     private var pendingPassword: String = "123456"
     private var foregroundMac: String? = null
-    private var connectedAt: Long = 0
     private var lastButtonPressAt: Long = 0
     private var expectingConnect = false
     private var connectRetries = 0
@@ -497,7 +497,6 @@ class MkButtonChannel(
             connectionTimeoutHandler.removeCallbacksAndMessages(null)
             expectingConnect = false
             isDeviceConnected = true
-            connectedAt = System.currentTimeMillis()
             val connectedMac = eventMac ?: foregroundMac
             if (connectedMac != null) {
                 MkButtonBackgroundService.foregroundMacs.add(connectedMac)
@@ -645,11 +644,11 @@ class MkButtonChannel(
             else -> return
         }
 
-        val now = System.currentTimeMillis()
-        if (now - connectedAt < 5000) {
-            android.util.Log.d("MkButton", "Click ignored — within 5s cooldown after connect (${now - connectedAt} ms)")
+        if (DMokoSupport.getInstance().isClickSubscriptionSettling(CLICK_REPLAY_WINDOW_MS)) {
+            android.util.Log.d("MkButton", "Click ignored — click notifications just enabled")
             return
         }
+        val now = System.currentTimeMillis()
         if (now - lastButtonPressAt < 2000) {
             android.util.Log.d("MkButton", "Click ignored — duplicate within 2s (${now - lastButtonPressAt} ms)")
             return
