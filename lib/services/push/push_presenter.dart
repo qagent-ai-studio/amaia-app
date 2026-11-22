@@ -4,13 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 const String pushChannelId = 'avisos_recordatorios';
 const String pushChannelName = 'Avisos y recordatorios';
 
-int notificationIdFor(String group) {
-  var hash = 0;
-  for (final unit in group.codeUnits) {
-    hash = (hash * 31 + unit) & 0x7fffffff;
-  }
-  return hash;
-}
+const int pushNotificationId = 0;
 
 abstract class PushPresenter {
   Future<void> initialize(void Function(String id) onTap);
@@ -59,7 +53,7 @@ class LocalNotificationsPresenter implements PushPresenter {
   @override
   Future<void> show(PushMessage message) {
     return _plugin.show(
-      id: notificationIdFor(message.group),
+      id: pushNotificationId,
       title: message.title,
       body: message.body,
       payload: message.id,

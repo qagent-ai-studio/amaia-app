@@ -183,12 +183,10 @@ void main() {
       expect(presenter.shown.single.id, 'n1');
     });
 
-    test('los mensajes del mismo grupo comparten identificador', () {
-      expect(notificationIdFor('recordatorio-7'),
-          notificationIdFor('recordatorio-7'));
-      expect(notificationIdFor('recordatorio-7'),
-          isNot(notificationIdFor('recordatorio-8')));
-      expect(notificationIdFor('recordatorio-7'), isNonNegative);
+    test(
+        'usa el mismo identificador que Firebase para que el group decida el reemplazo',
+        () {
+      expect(pushNotificationId, 0);
     });
 
     test('el handler de segundo plano informa entregado solo en Android',
