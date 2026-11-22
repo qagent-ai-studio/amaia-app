@@ -39,6 +39,8 @@ class MkButtoniOSService: NSObject {
     private var disconnectNotifyWork: DispatchWorkItem?
     private var lastClickTime: TimeInterval = 0
     private var lastAdvTriggerCount: String = ""
+    private var clickSubscriptionAt: TimeInterval = 0
+    private let clickReplayWindow: TimeInterval = 3.0
 
     private override init() {
         super.init()
@@ -281,6 +283,7 @@ class MkButtoniOSService: NSObject {
                 return
             }
             NSLog("[MK] enableNotificationsAfterDelay: enabling notifications")
+            self.clickSubscriptionAt = Date().timeIntervalSince1970
             let longConResult = MKBXDCentralManager.shared().notifyLongConModeData(true)
             NSLog("[MK] notifyLongConModeData result: \(longConResult)")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
@@ -474,6 +477,10 @@ class MkButtoniOSService: NSObject {
         let count = (notification.userInfo?["count"] as? String) ?? ""
         NSLog("[MK] onLongConnectionModeData: count=\(count) isInitialized=\(isInitialized) restorationWindow=\(restorationPressWindow) deviceConfig=\(deviceConfig != nil)")
         guard !count.isEmpty, isInitialized || restorationPressWindow, let config = deviceConfig else { return }
+        guard Date().timeIntervalSince1970 - clickSubscriptionAt >= clickReplayWindow else {
+            NSLog("[MK] onLongConnectionModeData: ignoring replayed click (click notifications just enabled)")
+            return
+        }
         let alarmType: Int
         switch config.clickType {
         case "double": alarmType = 1
