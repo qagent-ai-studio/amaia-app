@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 class InboxPage extends StatefulWidget {
-  const InboxPage({super.key, required this.source});
+  const InboxPage({super.key, required this.source, this.embedded = false});
 
   static const String title = 'Notificaciones';
   static const String refreshLabel = 'Actualizar notificaciones';
@@ -21,6 +21,7 @@ class InboxPage extends StatefulWidget {
   static const String unreadLabel = 'No leído';
 
   final InboxSource source;
+  final bool embedded;
 
   @override
   State<InboxPage> createState() => _InboxPageState();
@@ -51,6 +52,23 @@ class _InboxPageState extends State<InboxPage> {
 
   @override
   Widget build(BuildContext context) {
+    final refresh = IconButton(
+      tooltip: InboxPage.refreshLabel,
+      icon: const Icon(Icons.refresh, color: AppColors.textPrimary),
+      onPressed: _loading ? null : _load,
+    );
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+            child: Align(alignment: Alignment.centerRight, child: refresh),
+          ),
+          Expanded(child: _content()),
+        ],
+      );
+    }
     return DecoratedBox(
       decoration: const BoxDecoration(gradient: AppColors.pageGradient),
       child: SafeArea(
@@ -71,12 +89,7 @@ class _InboxPageState extends State<InboxPage> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: InboxPage.refreshLabel,
-                    icon:
-                        const Icon(Icons.refresh, color: AppColors.textPrimary),
-                    onPressed: _loading ? null : _load,
-                  ),
+                  refresh,
                 ],
               ),
             ),

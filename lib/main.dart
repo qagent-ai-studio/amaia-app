@@ -6,6 +6,7 @@ import 'package:amaia/pages/check_step_phone_page.dart';
 import 'package:amaia/pages/close_page.dart';
 import 'package:amaia/pages/home_page.dart';
 import 'package:amaia/services/push/push_bootstrap.dart';
+import 'package:amaia/services/reminders/reminders_bootstrap.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -38,6 +39,7 @@ Future main() async {
 
   final push = await createPushService();
   unawaited(startPushService(push));
+  unawaited(syncReminders(createRemindersRepository()));
 
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])
       .then((value) => runApp(const NavigationApp()));

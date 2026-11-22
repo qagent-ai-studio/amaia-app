@@ -1,4 +1,5 @@
 import 'package:amaia/db/database_helper.dart';
+import 'package:amaia/services/push/push_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -22,8 +23,12 @@ void main() {
 
     expect(
         await tables(db),
-        containsAll(
-            ['information', 'push_notifications', 'push_pending_status']));
+        containsAll([
+          'information',
+          'push_notifications',
+          'push_pending_status',
+          'reminders',
+        ]));
     await db.close();
   });
 
@@ -94,6 +99,40 @@ void main() {
       },
     ]);
     await v5.close();
+    await databaseFactoryFfi.deleteDatabase(path);
+  });
+
+  test('la migracion desde la version 5 agrega recordatorios sin perder datos',
+      () async {
+    final path =
+        '${await databaseFactoryFfi.getDatabasesPath()}/migracion_v5.db';
+    await databaseFactoryFfi.deleteDatabase(path);
+
+    final v5 = await databaseFactoryFfi.openDatabase(path,
+        options: OpenDatabaseOptions(
+          version: 5,
+          onCreate: (db, _) async {
+            await db.execute(
+                'CREATE TABLE information(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, value INTEGER)');
+            await PushStore.createTables(db);
+          },
+        ));
+    await v5.insert('information', {'name': 'alive', 'value': 2});
+    await v5.close();
+
+    final v6 = await databaseFactoryFfi.openDatabase(path,
+        options: OpenDatabaseOptions(
+          version: DatabaseHelper.version,
+          onCreate: DatabaseHelper.onCreate,
+          onUpgrade: DatabaseHelper.onUpgrade,
+        ));
+
+    expect(await v6.getVersion(), 6);
+    expect(await tables(v6), contains('reminders'));
+    expect(await v6.query('information'), [
+      {'id': 1, 'name': 'alive', 'value': 2},
+    ]);
+    await v6.close();
     await databaseFactoryFfi.deleteDatabase(path);
   });
 }

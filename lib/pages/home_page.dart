@@ -1,9 +1,12 @@
+import 'package:amaia/pages/alerts_page.dart';
 import 'package:amaia/pages/config_page.dart';
-import 'package:amaia/pages/inbox_page.dart';
 import 'package:amaia/pages/info_page.dart';
+import 'package:amaia/pages/reminders/reminders_page.dart';
 import 'package:amaia/pages/send_sms_page.dart';
 import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/push/push_service.dart';
+import 'package:amaia/services/reminders/reminders_bootstrap.dart';
+import 'package:amaia/services/reminders/reminders_repository.dart';
 import 'package:amaia/theme/app_colors.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
@@ -30,12 +33,13 @@ class HomePage extends StatelessWidget {
 }
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, this.pages, this.inbox});
+  const HomeShell({super.key, this.pages, this.inbox, this.reminders});
 
-  static const int inboxIndex = 3;
+  static const int alertsIndex = 3;
 
   final List<Widget>? pages;
   final InboxSource? inbox;
+  final RemindersSource? reminders;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -45,6 +49,8 @@ class _HomeShellState extends State<HomeShell> {
   int currentPageIndex = 0;
 
   InboxSource? get _inbox => widget.inbox ?? pushService;
+
+  RemindersSource? get _reminders => widget.reminders ?? remindersRepository;
 
   @override
   void initState() {
@@ -62,12 +68,19 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final inbox = _inbox;
+    final reminders = _reminders;
     final pages = widget.pages ??
         <Widget>[
           const SendSmsPage(),
           const InfoPage(),
           const ConfigPage(),
-          if (inbox != null) InboxPage(source: inbox),
+          if (inbox != null)
+            AlertsPage(
+              inbox: inbox,
+              reminders: reminders == null
+                  ? const SizedBox.shrink()
+                  : RemindersPage(source: reminders),
+            ),
         ];
     return Scaffold(
       bottomNavigationBar: NavigationBar(
@@ -88,21 +101,21 @@ class _HomeShellState extends State<HomeShell> {
           const NavigationDestination(
             selectedIcon: Icon(Icons.info, color: AppColors.navSelected),
             icon: Icon(Icons.info_outline),
-            label: 'Información',
+            label: 'Info',
           ),
           const NavigationDestination(
             selectedIcon: Icon(Icons.settings, color: AppColors.navSelected),
             icon: Icon(Icons.settings_outlined),
-            label: 'Configuración',
+            label: 'Ajustes',
           ),
-          if (pages.length > HomeShell.inboxIndex)
+          if (pages.length > HomeShell.alertsIndex)
             NavigationDestination(
               icon: _inboxIcon(Icons.notifications_none),
               selectedIcon: _inboxIcon(
                 Icons.notifications,
                 color: AppColors.navSelected,
               ),
-              label: InboxPage.title,
+              label: AlertsPage.title,
             ),
         ],
       ),
@@ -126,7 +139,7 @@ class _HomeShellState extends State<HomeShell> {
   void _showInbox() {
     if (!mounted || _inbox?.openedNotification.value == null) return;
     final pages = widget.pages;
-    if (pages != null && pages.length <= HomeShell.inboxIndex) return;
-    setState(() => currentPageIndex = HomeShell.inboxIndex);
+    if (pages != null && pages.length <= HomeShell.alertsIndex) return;
+    setState(() => currentPageIndex = HomeShell.alertsIndex);
   }
 }

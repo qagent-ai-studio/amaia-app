@@ -237,7 +237,7 @@ void main() {
           ],
         ));
 
-    testWidgets('el destino Notificaciones aparece despues de Configuracion',
+    testWidgets('el destino Alertas aparece despues de Ajustes',
         (tester) async {
       configureScreen(tester);
       final handle = tester.ensureSemantics();
@@ -245,8 +245,8 @@ void main() {
       await tester.pump();
       final order = readingOrder(tester);
       final content = indexOfLabel(order, 'Contenido');
-      final config = indexOfLabel(order, 'Configuración');
-      final avisos = indexOfLabel(order, InboxPage.title);
+      final config = indexOfLabel(order, 'Ajustes');
+      final avisos = indexOfLabel(order, 'Alertas');
       expect(content, isNonNegative);
       expect(config, greaterThan(content));
       expect(avisos, greaterThan(config));

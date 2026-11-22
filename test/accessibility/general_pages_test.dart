@@ -43,7 +43,7 @@ void main() {
       final nav = indexOfLabel(order, 'Ayuda');
       expect(content, isNonNegative);
       expect(nav, greaterThan(content));
-      expect(indexOfLabel(order, 'Configuración'), greaterThan(nav));
+      expect(indexOfLabel(order, 'Ajustes'), greaterThan(nav));
       handle.dispose();
     });
 

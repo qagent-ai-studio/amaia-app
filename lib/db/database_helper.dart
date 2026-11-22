@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:amaia/services/push/push_store.dart';
+import 'package:amaia/services/reminders/reminders_store.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
-  static const int version = 5;
+  static const int version = 6;
 
   static final DatabaseHelper _instance = DatabaseHelper._internal();
 
@@ -41,6 +42,7 @@ class DatabaseHelper {
       )
     ''');
     await PushStore.createTables(db);
+    await RemindersStore.createTables(db);
   }
 
   static Future<void> onUpgrade(
@@ -49,6 +51,9 @@ class DatabaseHelper {
       await PushStore.createTables(db);
     } else if (oldVersion < 5) {
       await PushStore.addTypeColumn(db);
+    }
+    if (oldVersion < 6) {
+      await RemindersStore.createTables(db);
     }
   }
 

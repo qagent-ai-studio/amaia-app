@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:amaia/widgets/app_dialog_actions.dart';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -5,6 +7,7 @@ import 'package:amaia/pages/home_page.dart';
 import 'package:amaia/services/call-service.dart';
 import 'package:amaia/services/geolocation-service.dart';
 import 'package:amaia/services/push/push_bootstrap.dart';
+import 'package:amaia/services/reminders/reminders_bootstrap.dart';
 import 'package:amaia/services/sms-service.dart';
 import 'package:amaia/theme/app_colors.dart';
 import 'package:amaia/theme/app_localizations.dart';
@@ -86,6 +89,7 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('phone', phone);
     await pushService?.onPhoneValidated();
+    unawaited(syncReminders(remindersRepository));
   }
 
   Future<void> _setNameFromStoreLocal(String name) async {

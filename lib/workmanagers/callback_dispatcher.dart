@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:amaia/models/information.dart';
 import 'package:amaia/pages/ble_button/data/device_storage.dart';
+import 'package:amaia/services/reminders/reminders_bootstrap.dart';
 import 'package:amaia/services/sms-service.dart';
 import 'package:http/http.dart' as http;
 import 'package:amaia/models/alive.dart';
@@ -84,6 +85,8 @@ Future<void> processPeriodicTask(String task) async {
         if (response.statusCode == 200) {
           var data = jsonDecode(response.body);
           alive = Alive.fromJson(data);
+          await syncRemindersAfterAlive(
+              alive, () => createRemindersRepository().sync());
 
           if (alive.status == '0') {
             final List<Map<String, dynamic>> tableAlive =
