@@ -4,6 +4,7 @@ import 'package:amaia/pages/info_page.dart';
 import 'package:amaia/pages/send_sms_page.dart';
 import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/push/push_service.dart';
+import 'package:amaia/theme/app_colors.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -76,26 +77,31 @@ class _HomeShellState extends State<HomeShell> {
           });
         },
         selectedIndex: currentPageIndex,
+        indicatorColor: AppColors.infoTint,
         destinations: <Widget>[
           const NavigationDestination(
-            selectedIcon: Icon(Icons.support_agent),
-            icon: Icon(Icons.support_agent),
+            selectedIcon:
+                Icon(Icons.support_agent, color: AppColors.navSelected),
+            icon: Icon(Icons.support_agent_outlined),
             label: 'Ayuda',
           ),
           const NavigationDestination(
-            selectedIcon: Icon(Icons.info_outline),
-            icon: Icon(Icons.info),
+            selectedIcon: Icon(Icons.info, color: AppColors.navSelected),
+            icon: Icon(Icons.info_outline),
             label: 'Información',
           ),
           const NavigationDestination(
-            selectedIcon: Icon(Icons.info_outline),
-            icon: Icon(Icons.settings),
+            selectedIcon: Icon(Icons.settings, color: AppColors.navSelected),
+            icon: Icon(Icons.settings_outlined),
             label: 'Configuración',
           ),
           if (pages.length > HomeShell.inboxIndex)
             NavigationDestination(
               icon: _inboxIcon(Icons.notifications_none),
-              selectedIcon: _inboxIcon(Icons.notifications),
+              selectedIcon: _inboxIcon(
+                Icons.notifications,
+                color: AppColors.navSelected,
+              ),
               label: InboxPage.title,
             ),
         ],
@@ -104,15 +110,15 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  Widget _inboxIcon(IconData icon) {
+  Widget _inboxIcon(IconData icon, {Color? color}) {
     final unread = _inbox?.unreadCount;
-    if (unread == null) return Icon(icon);
+    if (unread == null) return Icon(icon, color: color);
     return ValueListenableBuilder<int>(
       valueListenable: unread,
       builder: (context, count, _) => Badge(
         isLabelVisible: count > 0,
         label: Text('$count'),
-        child: Icon(icon),
+        child: Icon(icon, color: color),
       ),
     );
   }

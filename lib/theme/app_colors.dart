@@ -32,6 +32,7 @@ abstract final class AppColors {
 
   static const Color accentTint = Color(0xFFEEEBFA);
   static const Color infoTint = Color(0xFFE0F2FE);
+  static const Color navSelected = Color(0xFF0284C7);
   static const Color successTint = Color(0xFFDCFCE7);
   static const Color warningTint = Color(0xFFFEF3C7);
 
