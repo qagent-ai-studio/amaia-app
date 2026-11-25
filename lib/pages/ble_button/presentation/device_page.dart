@@ -101,7 +101,9 @@ class _DevicePageState extends State<DevicePage> {
                   icon: Icons.tune_rounded,
                   title: 'Configuración',
                 ),
-                _LogsButton(mac: widget.mac, deviceName: info?.deviceName ?? 'MK Button'),
+                _LogsButton(
+                    mac: widget.mac,
+                    deviceName: info?.deviceName ?? 'MK Button'),
                 const SizedBox(height: 8),
                 _PermissionsButton(),
                 const SizedBox(height: 16),
@@ -136,8 +138,8 @@ class _DevicePageState extends State<DevicePage> {
             'TAG Amaia',
             softWrap: true,
             overflow: TextOverflow.visible,
-            style: AppTextStyles.bodyStrong
-                .copyWith(color: AppColors.textPrimary),
+            style:
+                AppTextStyles.bodyStrong.copyWith(color: AppColors.textPrimary),
           ),
           ScrollableValueText(
             widget.mac,
@@ -255,8 +257,8 @@ class _TextInputDialogState extends State<_TextInputDialog> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.infoFill,
                 foregroundColor: AppColors.onFill,
-                shape:
-                    RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: () => Navigator.pop(context, _controller.text.trim()),
               child: const Text('Guardar'),

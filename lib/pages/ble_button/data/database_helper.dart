@@ -70,13 +70,11 @@ class DatabaseHelper {
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
-
       await db.execute('''
         ALTER TABLE devices ADD COLUMN clickToOpenApp TEXT DEFAULT 'single'
       ''');
     }
     if (oldVersion < 3) {
-
       await db.execute('''
         ALTER TABLE devices ADD COLUMN buttonAction TEXT DEFAULT 'sms_and_call'
       ''');

@@ -37,15 +37,15 @@ class ResetConfirmDialog extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.pop(context, false),
               child: Text('Cancelar',
-                  style:
-                      AppTextStyles.bodyStrong.copyWith(color: AppColors.textSecondary)),
+                  style: AppTextStyles.bodyStrong
+                      .copyWith(color: AppColors.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.dangerFill,
                 foregroundColor: AppColors.onFill,
-                shape:
-                    RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Restaurar'),

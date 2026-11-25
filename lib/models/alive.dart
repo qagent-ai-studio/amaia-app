@@ -5,7 +5,6 @@ class Alive {
   Alive({required this.status, required this.message});
 
   factory Alive.fromJson(Map<String, dynamic> json) {
-    return Alive(
-        status: json['status'], message: json['message']);
+    return Alive(status: json['status'], message: json['message']);
   }
 }

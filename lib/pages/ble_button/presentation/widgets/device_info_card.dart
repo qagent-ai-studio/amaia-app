@@ -46,8 +46,8 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final valueStyle = (mono ? AppTextStyles.mono : AppTextStyles.secondary)
-        .copyWith(
+    final valueStyle =
+        (mono ? AppTextStyles.mono : AppTextStyles.secondary).copyWith(
       color: valueColor ?? AppColors.textPrimary,
       fontWeight: FontWeight.w600,
     );
@@ -59,8 +59,8 @@ class _InfoRow extends StatelessWidget {
           children: [
             Text(
               label,
-              style:
-                  AppTextStyles.secondary.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.secondary
+                  .copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 2),
             ScrollableValueText(value.isEmpty ? '—' : value, style: valueStyle),

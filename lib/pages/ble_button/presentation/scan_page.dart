@@ -64,8 +64,8 @@ class _ScanPageState extends State<ScanPage> {
         actions: [
           BlocBuilder<BleButtonBloc, BleButtonState>(
             builder: (context, state) {
-              final isActivelyScan = state is BleButtonScanning &&
-                  state.savedDevices.isEmpty;
+              final isActivelyScan =
+                  state is BleButtonScanning && state.savedDevices.isEmpty;
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: IconButton(
@@ -83,7 +83,8 @@ class _ScanPageState extends State<ScanPage> {
                   onPressed: () => isActivelyScan
                       ? context.read<BleButtonBloc>().add(const ScanStopped())
                       : context.read<BleButtonBloc>().add(const ScanStarted()),
-                  tooltip: isActivelyScan ? 'Detener escaneo' : 'Iniciar escaneo',
+                  tooltip:
+                      isActivelyScan ? 'Detener escaneo' : 'Iniciar escaneo',
                 ),
               );
             },
@@ -133,7 +134,6 @@ class _ScanPageState extends State<ScanPage> {
             );
           }
           if (state is BleButtonScanning) {
-
             return _DeviceList(
               savedDevices: state.savedDevices,
               scannedDevices: state.devices,
@@ -164,8 +164,8 @@ class _ScanPageState extends State<ScanPage> {
       ),
       floatingActionButton: BlocBuilder<BleButtonBloc, BleButtonState>(
         builder: (context, state) {
-          final isActivelyScan = state is BleButtonScanning &&
-              state.savedDevices.isEmpty;
+          final isActivelyScan =
+              state is BleButtonScanning && state.savedDevices.isEmpty;
           return FloatingActionButton.extended(
             onPressed: () => isActivelyScan
                 ? context.read<BleButtonBloc>().add(const ScanStopped())
@@ -212,7 +212,8 @@ class _EmptyState extends StatelessWidget {
             Text(
               'Buscar dispositivos',
               textAlign: TextAlign.center,
-              style: AppTextStyles.heading.copyWith(color: AppColors.textPrimary),
+              style:
+                  AppTextStyles.heading.copyWith(color: AppColors.textPrimary),
             ),
             const SizedBox(height: 8),
             Text(
@@ -272,7 +273,6 @@ class _DeviceList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     if (savedDevices.isEmpty && scannedDevices.isEmpty) {
       return const _SearchingIndicator();
     }
@@ -280,7 +280,6 @@ class _DeviceList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       children: [
-
         if (savedDevices.isNotEmpty) ...[
           const _SectionTitle(title: 'Mis Dispositivos'),
           const SizedBox(height: 8),
@@ -290,7 +289,6 @@ class _DeviceList extends StatelessWidget {
               )),
           const SizedBox(height: 16),
         ],
-
         if (scannedDevices.isNotEmpty) ...[
           const _SectionTitle(title: 'Dispositivos Cercanos'),
           const SizedBox(height: 8),
@@ -487,7 +485,6 @@ class _ScannedDeviceTile extends StatelessWidget {
   }
 
   void _showPasswordPrompt(BuildContext context) {
-
     final bloc = context.read<BleButtonBloc>();
     final controller = TextEditingController(text: 'Moko4321');
 
@@ -499,7 +496,6 @@ class _ScannedDeviceTile extends StatelessWidget {
           value: bloc,
           child: BlocListener<BleButtonBloc, BleButtonState>(
             listener: (_, state) {
-
               if (state is BleButtonConnecting || state is BleButtonConnected) {
                 if (Navigator.of(dialogContext).canPop()) {
                   Navigator.of(dialogContext).pop();
@@ -540,8 +536,9 @@ class _ScannedDeviceTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8)),
                       ),
                       onPressed: () {
-                        final password =
-                            controller.text.isEmpty ? '123456' : controller.text;
+                        final password = controller.text.isEmpty
+                            ? '123456'
+                            : controller.text;
                         bloc.add(DeviceConnectRequested(
                           mac: device.mac,
                           password: password,

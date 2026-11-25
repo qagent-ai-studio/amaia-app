@@ -8,6 +8,7 @@ import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_text_styles.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/widgets/app_logo.dart';
+import 'package:amaia/widgets/text_size_card.dart';
 import 'package:amaia/widgets/version_label.dart';
 import 'package:flutter/material.dart';
 
@@ -15,7 +16,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:amaia/pages/ble_button/bloc/ble_button_bloc.dart';
 import 'package:amaia/pages/ble_button/data/ble_button_repository.dart';
 import 'package:amaia/pages/ble_button/presentation/scan_page.dart';
-
 
 class ConfigPage extends StatelessWidget {
   const ConfigPage({super.key});
@@ -55,9 +55,7 @@ class _ConfigState extends State<_Config> {
           content: Text(msg),
           duration: const Duration(milliseconds: 5000),
           width: 280.0,
-          padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 15),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(5.0),
@@ -120,8 +118,7 @@ class _ConfigState extends State<_Config> {
       }
     } catch (error) {
       _alertSnackBar(
-          type: 'error',
-          msg: error is String ? error : 'Permiso denegado!');
+          type: 'error', msg: error is String ? error : 'Permiso denegado!');
     }
   }
 
@@ -191,6 +188,7 @@ class _ConfigState extends State<_Config> {
             const SizedBox(height: 10),
             const VersionLabel(),
             cardExecutive(),
+            const TextSizeCard(),
           ],
         ),
       ),

@@ -81,15 +81,15 @@ class _PasswordDialogState extends State<PasswordDialog> {
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text('Cancelar',
-                  style:
-                      AppTextStyles.bodyStrong.copyWith(color: AppColors.textSecondary)),
+                  style: AppTextStyles.bodyStrong
+                      .copyWith(color: AppColors.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.infoFill,
                 foregroundColor: AppColors.onFill,
-                shape:
-                    RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: () {
                 if (_formKey.currentState!.validate()) {
@@ -132,8 +132,7 @@ class _PasswordField extends StatelessWidget {
       style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle:
-            AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+        labelStyle: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
         filled: true,
         fillColor: AppColors.scaffold,
         border: OutlineInputBorder(

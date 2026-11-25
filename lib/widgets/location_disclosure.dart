@@ -118,15 +118,17 @@ class _LocationDisclosureDialog extends StatelessWidget {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.infoFill,
-                shape:
-                    RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               ),
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(
                 'Aceptar y continuar',
                 textAlign: TextAlign.center,
-                style: AppTextStyles.bodyStrong.copyWith(color: AppColors.onFill),
+                style:
+                    AppTextStyles.bodyStrong.copyWith(color: AppColors.onFill),
               ),
             ),
           ],

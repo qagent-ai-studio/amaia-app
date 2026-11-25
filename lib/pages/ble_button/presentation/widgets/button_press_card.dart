@@ -28,10 +28,8 @@ class ButtonPressCard extends StatelessWidget {
         ),
         child: Column(
           children: [
-
             Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: MergeSemantics(
                 child: Row(
                   children: [
@@ -56,9 +54,7 @@ class ButtonPressCard extends StatelessWidget {
                 ),
               ),
             ),
-
             const Divider(height: 1, color: AppColors.dividerDark),
-
             Padding(
               padding: const EdgeInsets.all(20),
               child: lastPress == null

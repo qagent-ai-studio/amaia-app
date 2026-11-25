@@ -109,8 +109,7 @@ class _InfoState extends State<_Info> {
       }
     } catch (error) {
       _alertSnackBar(
-          type: 'error',
-          msg: error is String ? error : 'Permiso denegado!');
+          type: 'error', msg: error is String ? error : 'Permiso denegado!');
     }
   }
 
@@ -307,7 +306,8 @@ class _InfoState extends State<_Info> {
   }) {
     // Los textos (título + subtítulo) SIEMPRE se muestran.
     // Solo el ícono se oculta al zoom 200%+ para evitar redundancia.
-    final showLeadingIcon = showIcon && MediaQuery.textScaleFactorOf(context) < 2.0;
+    final showLeadingIcon =
+        showIcon && MediaQuery.textScaleFactorOf(context) < 2.0;
 
     return MergeSemantics(
       child: Card(
@@ -322,14 +322,16 @@ class _InfoState extends State<_Info> {
               contentPadding: const EdgeInsets.fromLTRB(15, 10, 25, 0),
               title: Text(
                 title,
-                style: AppTextStyles.titleSmall.copyWith(color: AppColors.onFill),
+                style:
+                    AppTextStyles.titleSmall.copyWith(color: AppColors.onFill),
               ),
               subtitle: Text(
                 subtitle,
                 style: AppTextStyles.body.copyWith(color: AppColors.onFill),
               ),
               // Solo el ícono lateral cambia según zoom
-              leading: showLeadingIcon ? Icon(icon, color: AppColors.onFill) : null,
+              leading:
+                  showLeadingIcon ? Icon(icon, color: AppColors.onFill) : null,
             ),
             // Botones: en fila horizontal (zoom normal) o columna (zoom 200%+)
             SizedBox(

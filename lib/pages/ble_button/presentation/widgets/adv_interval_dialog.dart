@@ -22,9 +22,8 @@ class _AdvIntervalDialogState extends State<AdvIntervalDialog> {
   @override
   void initState() {
     super.initState();
-    _value = widget.currentIntervalMs
-        .clamp(_min.toInt(), _max.toInt())
-        .toDouble();
+    _value =
+        widget.currentIntervalMs.clamp(_min.toInt(), _max.toInt()).toDouble();
   }
 
   @override
@@ -43,21 +42,22 @@ class _AdvIntervalDialogState extends State<AdvIntervalDialog> {
           Text(
             '${_value.toInt()} ms',
             textAlign: TextAlign.center,
-            style:
-                AppTextStyles.displayLarge.copyWith(color: AppColors.onDarkAccent),
+            style: AppTextStyles.displayLarge
+                .copyWith(color: AppColors.onDarkAccent),
           ),
           const SizedBox(height: 8),
           Semantics(
             label: 'Intervalo de publicidad en milisegundos',
             child: Slider(
-            value: _value,
-            min: _min,
-            max: _max,
-            divisions: _divisions,
-            activeColor: AppColors.onDarkAccent,
-            inactiveColor: AppColors.dividerDark,
-            onChanged: (v) => setState(() => _value = (v / 100).round() * 100.0),
-          ),
+              value: _value,
+              min: _min,
+              max: _max,
+              divisions: _divisions,
+              activeColor: AppColors.onDarkAccent,
+              inactiveColor: AppColors.dividerDark,
+              onChanged: (v) =>
+                  setState(() => _value = (v / 100).round() * 100.0),
+            ),
           ),
           Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -79,14 +79,15 @@ class _AdvIntervalDialogState extends State<AdvIntervalDialog> {
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text('Cancelar',
-                  style:
-                      AppTextStyles.bodyStrong.copyWith(color: AppColors.onDarkSecondary)),
+                  style: AppTextStyles.bodyStrong
+                      .copyWith(color: AppColors.onDarkSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.infoFill,
                 foregroundColor: AppColors.onFill,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: () => Navigator.pop(context, _value.toInt()),
               child: const Text('Guardar'),

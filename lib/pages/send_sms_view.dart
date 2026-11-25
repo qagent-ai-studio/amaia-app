@@ -166,8 +166,7 @@ class _SosButton extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               shadowColor: Colors.transparent,
               elevation: 6,
-              fixedSize:
-                  const Size.square(SendSmsView.sosDiameter),
+              fixedSize: const Size.square(SendSmsView.sosDiameter),
             ),
             onPressed: onPressed,
             child: MediaQuery.withClampedTextScaling(

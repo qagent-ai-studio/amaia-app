@@ -80,9 +80,7 @@ class _SendSmsState extends State<_SendSms>
           content: Text(msg),
           duration: const Duration(milliseconds: 5000),
           width: 280.0,
-          padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 15),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(5.0),
@@ -102,11 +100,9 @@ class _SendSmsState extends State<_SendSms>
 
   Future<void> _playNotificationSoundAndVibrate() async {
     try {
-
       bool? hasVibrator = await Vibration.hasVibrator();
 
       if (hasVibrator == true) {
-
         await Vibration.vibrate(
           pattern: [0, 500, 200, 500],
           intensities: [0, 255, 0, 255],
@@ -117,7 +113,6 @@ class _SendSmsState extends State<_SendSms>
       await Future.delayed(const Duration(milliseconds: 200));
       await HapticFeedback.heavyImpact();
     } catch (e) {
-
       debugPrint('Error al reproducir sonido o vibración: $e');
     }
   }
@@ -129,7 +124,7 @@ class _SendSmsState extends State<_SendSms>
     });
 
     String geo = await locationStream.getNameFromStoreLocal();
-    
+
     Codec<String, String> stringToBase64 = utf8.fuse(base64);
 
     String geoencoded = stringToBase64.encode(geo);

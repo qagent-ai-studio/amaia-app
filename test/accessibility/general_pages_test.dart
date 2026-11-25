@@ -5,7 +5,9 @@ import 'package:amaia/pages/home_page.dart';
 import 'package:amaia/pages/info_page.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
+import 'package:amaia/theme/text_size.dart';
 import 'package:amaia/widgets/location_disclosure.dart';
+import 'package:amaia/widgets/text_size_card.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -128,6 +130,78 @@ void main() {
       );
       handle.dispose();
     });
+  });
+
+  group('Tamaño de letra en Ajustes', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+    tearDown(() => TextSizeSetting.current.value = TextSize.normal);
+
+    double scaleOf(WidgetTester tester) =>
+        MediaQuery.textScalerOf(tester.element(find.text(TextSizeCard.title)))
+            .scale(1);
+
+    testWidgets('muestra los tres tamaños con Normal elegido', (tester) async {
+      configureScreen(tester);
+      await tester.pumpWidget(const ConfigPage());
+      await tester.scrollUntilVisible(find.text('Muy grande'), 100);
+      for (final size in TextSize.values) {
+        expect(find.text(size.label), findsOneWidget);
+      }
+      final normal = tester.widget<RadioListTile<TextSize>>(
+          find.widgetWithText(RadioListTile<TextSize>, 'Normal'));
+      expect(normal.value, TextSizeSetting.current.value);
+    });
+
+    testWidgets('elegir Muy grande agranda la letra y se guarda',
+        (tester) async {
+      configureScreen(tester);
+      await tester.pumpWidget(const ConfigPage());
+      await tester.scrollUntilVisible(find.text('Muy grande'), 100);
+      expect(scaleOf(tester), 1.0);
+
+      await tester.tap(find.text('Muy grande'));
+      await tester.pumpAndSettle();
+
+      expect(TextSizeSetting.current.value, TextSize.muyGrande);
+      expect(scaleOf(tester), closeTo(1.5, 0.001));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(TextSizeSetting.key), 'muyGrande');
+    });
+
+    testWidgets('cada opcion se anuncia como seleccionable', (tester) async {
+      configureScreen(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(const ConfigPage());
+      await tester.scrollUntilVisible(find.text('Grande'), 100);
+      Finder radio(String label) => find.descendant(
+            of: find.widgetWithText(RadioListTile<TextSize>, label),
+            matching: find.byType(Radio<TextSize>),
+          );
+      expect(
+        tester.getSemantics(radio('Normal')),
+        isSemantics(
+          hasCheckedState: true,
+          isChecked: true,
+          isInMutuallyExclusiveGroup: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(radio('Grande')),
+        isSemantics(
+          hasCheckedState: true,
+          isChecked: false,
+          isInMutuallyExclusiveGroup: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    for (final size in TextSize.values) {
+      testWidgets('Ajustes se ve completo con ${size.label}', (tester) async {
+        TextSizeSetting.current.value = size;
+        await expectScreenAccessible(tester, () => const ConfigPage());
+      });
+    }
   });
 
   group('ClosePageView', () {

@@ -18,8 +18,8 @@ abstract final class AppTextStyles {
       TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
   static const TextStyle heading =
       TextStyle(fontSize: 22, fontWeight: FontWeight.w600);
-  static const TextStyle headline = TextStyle(
-      fontSize: 25, fontWeight: FontWeight.w300, letterSpacing: -0.5);
+  static const TextStyle headline =
+      TextStyle(fontSize: 25, fontWeight: FontWeight.w300, letterSpacing: -0.5);
   static const TextStyle display =
       TextStyle(fontSize: 28, fontWeight: FontWeight.w800);
   static const TextStyle displayLarge =

@@ -9,6 +9,7 @@ import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/reminders/reminders_bootstrap.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
+import 'package:amaia/theme/text_size.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -26,6 +27,7 @@ Future main() async {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   await dotenv.load(fileName: ".env");
+  await TextSizeSetting.load();
 
   if (Platform.isIOS) {
     final prefs = await SharedPreferences.getInstance();

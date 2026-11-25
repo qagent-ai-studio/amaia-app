@@ -31,9 +31,10 @@ abstract class BleButtonRepository {
       String deviceType = 'button',
       String deviceName = 'Dispositivo MK'});
   Future<void> stopBackgroundService();
-  Future<void> removeDeviceFromBackgroundService(String mac, {bool clearConfig = false});
-  Future<void> executeEmergencyAction(
-      String mac, String buttonAction, String? emergencyPhone, String deviceName);
+  Future<void> removeDeviceFromBackgroundService(String mac,
+      {bool clearConfig = false});
+  Future<void> executeEmergencyAction(String mac, String buttonAction,
+      String? emergencyPhone, String deviceName);
   Future<void> triggerBuzzer({int durationMs = 3000, int intervalMs = 0});
   Future<void> stopBuzzer();
   Future<String> getPendingLogs();
@@ -81,7 +82,6 @@ class BleButtonRepositoryImpl implements BleButtonRepository {
       case 'onTaskResult':
         _taskResultController.add(args);
       default:
-
         break;
     }
   }
@@ -161,12 +161,14 @@ class BleButtonRepositoryImpl implements BleButtonRepository {
   Future<void> stopBackgroundService() => _invoke('stopBackgroundService');
 
   @override
-  Future<void> removeDeviceFromBackgroundService(String mac, {bool clearConfig = false}) =>
-      _invoke('removeDeviceFromBackgroundService', {'mac': mac, 'clearConfig': clearConfig});
+  Future<void> removeDeviceFromBackgroundService(String mac,
+          {bool clearConfig = false}) =>
+      _invoke('removeDeviceFromBackgroundService',
+          {'mac': mac, 'clearConfig': clearConfig});
 
   @override
-  Future<void> executeEmergencyAction(
-          String mac, String buttonAction, String? emergencyPhone, String deviceName) =>
+  Future<void> executeEmergencyAction(String mac, String buttonAction,
+          String? emergencyPhone, String deviceName) =>
       _invoke('executeEmergencyAction', {
         'mac': mac,
         'buttonAction': buttonAction,
@@ -176,7 +178,8 @@ class BleButtonRepositoryImpl implements BleButtonRepository {
 
   @override
   Future<void> triggerBuzzer({int durationMs = 3000, int intervalMs = 0}) =>
-      _invoke('triggerBuzzer', {'durationMs': durationMs, 'intervalMs': intervalMs});
+      _invoke('triggerBuzzer',
+          {'durationMs': durationMs, 'intervalMs': intervalMs});
 
   @override
   Future<void> stopBuzzer() => _invoke('stopBuzzer');

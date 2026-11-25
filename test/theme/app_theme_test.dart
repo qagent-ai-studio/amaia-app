@@ -2,6 +2,7 @@ import 'package:amaia/theme/app_colors.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_text_styles.dart';
 import 'package:amaia/theme/app_theme.dart';
+import 'package:amaia/theme/text_size.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -80,6 +81,57 @@ void main() {
 
     testWidgets('limita la escala a 200 %', (tester) async {
       expect(await effectiveScale(tester, 3.0), 2.0);
+    });
+
+    testWidgets('Grande multiplica la escala del sistema', (tester) async {
+      TextSizeSetting.current.value = TextSize.grande;
+      addTearDown(() => TextSizeSetting.current.value = TextSize.normal);
+      expect(await effectiveScale(tester, 1.0), closeTo(1.25, 0.001));
+    });
+
+    testWidgets('Muy grande multiplica la escala del sistema', (tester) async {
+      TextSizeSetting.current.value = TextSize.muyGrande;
+      addTearDown(() => TextSizeSetting.current.value = TextSize.normal);
+      expect(await effectiveScale(tester, 1.2), closeTo(1.8, 0.001));
+    });
+
+    testWidgets('el tamaño elegido no pasa de 200 %', (tester) async {
+      TextSizeSetting.current.value = TextSize.muyGrande;
+      addTearDown(() => TextSizeSetting.current.value = TextSize.normal);
+      expect(await effectiveScale(tester, 1.6), 2.0);
+    });
+
+    testWidgets('las apps anidadas no acumulan el aumento', (tester) async {
+      TextSizeSetting.current.value = TextSize.grande;
+      addTearDown(() => TextSizeSetting.current.value = TextSize.normal);
+      late double result;
+      await tester.pumpWidget(MaterialApp(
+        builder: AppTheme.builder,
+        home: MaterialApp(
+          builder: AppTheme.builder,
+          home: Builder(builder: (context) {
+            result = MediaQuery.textScalerOf(context).scale(1);
+            return const SizedBox.shrink();
+          }),
+        ),
+      ));
+      expect(result, closeTo(1.25, 0.001));
+    });
+
+    testWidgets('cambiar el tamaño actualiza la escala', (tester) async {
+      addTearDown(() => TextSizeSetting.current.value = TextSize.normal);
+      late double result;
+      await tester.pumpWidget(MaterialApp(
+        builder: AppTheme.builder,
+        home: Builder(builder: (context) {
+          result = MediaQuery.textScalerOf(context).scale(1);
+          return const SizedBox.shrink();
+        }),
+      ));
+      expect(result, 1.0);
+      TextSizeSetting.current.value = TextSize.muyGrande;
+      await tester.pump();
+      expect(result, closeTo(1.5, 0.001));
     });
   });
 

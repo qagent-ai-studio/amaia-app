@@ -1,0 +1,393 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Payload de recordatorios App</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Disposición: una sola columna de lectura; tablas de referencia y ejemplos de petición y respuesta lado a lado */
+:root {
+  --fondo: #f6f8f8;
+  --superficie: #ffffff;
+  --texto: #17232a;
+  --tenue: #586a72;
+  --linea: #d6dedf;
+  --acento: #0b6e75;
+  --acento-suave: #e0f0f0;
+  --aviso: #8a5a00;
+  --aviso-suave: #fbf0d6;
+  --codigo: #eef2f2;
+  --f-titulo: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-texto: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #10181b; --superficie: #172226; --texto: #e4ecec; --tenue: #9aaab0;
+    --linea: #2b3a3f; --acento: #5cc4c9; --acento-suave: #173538;
+    --aviso: #e9c46a; --aviso-suave: #33290f; --codigo: #1e2b30;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --fondo: #10181b; --superficie: #172226; --texto: #e4ecec; --tenue: #9aaab0;
+  --linea: #2b3a3f; --acento: #5cc4c9; --acento-suave: #173538;
+  --aviso: #e9c46a; --aviso-suave: #33290f; --codigo: #1e2b30;
+  color-scheme: dark;
+}
+body {
+  background: var(--fondo); color: var(--texto);
+  font-family: var(--f-texto); font-size: 16px; line-height: 1.6;
+}
+.pagina {
+  max-width: 860px; margin: 0 auto; padding-block: 40px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 36px;
+}
+header { display: flex; flex-direction: column; gap: 10px; }
+.sobre {
+  font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--acento); font-weight: 600;
+}
+h1 { font-family: var(--f-titulo); font-size: 30px; line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-titulo); font-size: 20px; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 65ch; }
+.entrada { color: var(--tenue); font-size: 17px; }
+section { display: flex; flex-direction: column; gap: 14px; }
+code, pre { font-family: var(--f-mono); font-size: 13.5px; }
+code { background: var(--codigo); padding: 1px 5px; border-radius: 4px; }
+.desliza { overflow-x: auto; border: 1px solid var(--linea); border-radius: 8px; background: var(--superficie); }
+table { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 14.5px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); font-weight: 600; }
+td code { background: none; padding: 0; font-weight: 500; }
+.marca {
+  display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px;
+  border-radius: 999px; white-space: nowrap;
+}
+.siempre { background: var(--acento-suave); color: var(--acento); }
+.segun { background: var(--aviso-suave); color: var(--aviso); }
+.opcional { background: var(--codigo); color: var(--tenue); }
+.ejemplos { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.ejemplos > div { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ejemplos h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--tenue); }
+pre {
+  margin: 0; padding: 14px 16px; background: var(--codigo); border-radius: 8px;
+  overflow-x: auto; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+@media print {
+  .ejemplos { grid-template-columns: 1fr; }
+  tr, pre, .nota { break-inside: avoid; }
+}
+ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 65ch; }
+.nota {
+  background: var(--aviso-suave); border-radius: 8px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.nota strong { color: var(--aviso); }
+footer { color: var(--tenue); font-size: 13.5px; border-top: 1px solid var(--linea); padding-top: 16px; }
+</style>
+
+<div class="pagina">
+  <header>
+    <span class="sobre">AMAIA · App 2.2.0 · versión del 23-11-2026</span>
+    <h1>API de recordatorios entre la App y AMAIA</h1>
+    <p class="entrada">Danilo: el servicio ya está en producción y guarda de verdad. AMAIA es la fuente de los recordatorios: la App los crea, pausa, reanuda y borra aquí, y puede pedir la lista completa para recuperarlos tras una reinstalación o enterarse de los que un administrador creó en la ficha.</p>
+  </header>
+
+  <section>
+    <h2>Dirección del servicio</h2>
+<pre>POST https://www.mistatas.cl/api/recordatorios-app.php
+Content-Type: application/json</pre>
+    <p>Una sola dirección para todo. El campo <code>accion</code> del JSON dice qué se pide, y el teléfono va siempre en el cuerpo, nunca en la URL. Usa el dominio con <code>www</code>: sin él el servidor responde con una redirección 301 y el POST se pierde.</p>
+    <div class="desliza">
+      <table>
+        <thead><tr><th>accion</th><th>Qué hace</th><th>Campos</th></tr></thead>
+        <tbody>
+          <tr><td><code>crear</code></td><td>Guarda un recordatorio nuevo. Es la acción por omisión si no envías <code>accion</code>.</td><td><code>phone</code>, <code>uuid</code> y los datos del recordatorio</td></tr>
+          <tr><td><code>listar</code></td><td>Devuelve todos los recordatorios vigentes del beneficiario.</td><td><code>phone</code></td></tr>
+          <tr><td><code>actualizar</code></td><td>Reemplaza el contenido de un recordatorio existente.</td><td><code>phone</code>, <code>uuid</code>, los datos del recordatorio y, si quieres, <code>version</code></td></tr>
+          <tr><td><code>pausar</code></td><td>Deja de avisar, sin borrarlo.</td><td><code>phone</code>, <code>uuid</code></td></tr>
+          <tr><td><code>reanudar</code></td><td>Vuelve a avisar desde el próximo horario.</td><td><code>phone</code>, <code>uuid</code></td></tr>
+          <tr><td><code>borrar</code></td><td>Lo elimina. Deja de aparecer en la lista.</td><td><code>phone</code>, <code>uuid</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Crear</h2>
+    <div class="desliza">
+      <table>
+        <thead>
+          <tr><th>Campo</th><th>Se envía</th><th>Formato</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>phone</code></td>
+            <td><span class="marca siempre">Siempre</span></td>
+            <td>El mismo del Alive: <code>+56912345678</code>. Con este dato AMAIA identifica al beneficiario.</td>
+          </tr>
+          <tr>
+            <td><code>uuid</code></td>
+            <td><span class="marca siempre">Siempre</span></td>
+            <td>UUID de 36 caracteres generado en el teléfono. Es la identidad del recordatorio en todas las acciones.</td>
+          </tr>
+          <tr>
+            <td><code>categoria</code></td>
+            <td><span class="marca siempre">Siempre</span></td>
+            <td><code>medico</code>, <code>medicamento</code> u <code>otro</code>.</td>
+          </tr>
+          <tr>
+            <td><code>tipo</code></td>
+            <td><span class="marca siempre">Siempre</span></td>
+            <td><code>unico</code> (una sola vez) o <code>recurrente</code> (se repite cada semana).</td>
+          </tr>
+          <tr>
+            <td><code>titulo</code></td>
+            <td><span class="marca siempre">Siempre</span></td>
+            <td>Texto de hasta 120 caracteres, sin saltos de línea.</td>
+          </tr>
+          <tr>
+            <td><code>hora</code></td>
+            <td><span class="marca siempre">Siempre</span></td>
+            <td><code>HH:MM</code> en 24 horas, hora de Chile, con minutos de 5 en 5 (<code>09:00</code>, <code>09:05</code>…).</td>
+          </tr>
+          <tr>
+            <td><code>fecha</code></td>
+            <td><span class="marca segun">Solo en unico</span></td>
+            <td><code>AAAA-MM-DD</code>. Fecha y hora deben ser futuras y estar como máximo a 2 años.</td>
+          </tr>
+          <tr>
+            <td><code>dias</code></td>
+            <td><span class="marca segun">Solo en recurrente</span></td>
+            <td>Lista con al menos un día: <code>lun</code>, <code>mar</code>, <code>mie</code>, <code>jue</code>, <code>vie</code>, <code>sab</code>, <code>dom</code>.</td>
+          </tr>
+          <tr>
+            <td><code>comentario</code></td>
+            <td><span class="marca opcional">Opcional</span></td>
+            <td>Nota de hasta 500 caracteres. Solo se guarda en los de tipo <code>unico</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="ejemplos">
+      <div>
+        <h3>Petición</h3>
+<pre>{
+  "accion": "crear",
+  "phone": "+56912345678",
+  "uuid": "a91d0e44-2c7b-4f15-8d3a-6e5b9c0f1d27",
+  "categoria": "medicamento",
+  "tipo": "recurrente",
+  "titulo": "Losartán",
+  "hora": "08:00",
+  "dias": ["lun", "mie", "vie"]
+}</pre>
+      </div>
+      <div>
+        <h3>Respuesta 200</h3>
+<pre>{
+  "status": "ok",
+  "guardado": true,
+  "repetido": false,
+  "recordatorio": {
+    "id": 188,
+    "uuid": "a91d0e44-2c7b-4f15-8d3a-6e5b9c0f1d27",
+    "categoria": "medicamento",
+    "tipo": "recurrente",
+    "titulo": "Tomar Losartán",
+    "comentario": null,
+    "fecha": null,
+    "hora": "08:00",
+    "dias": ["lun", "mie", "vie"],
+    "estado": "activo",
+    "origen": "app",
+    "version": 1,
+    "actualizado_at": "2026-11-21 10:07:37"
+  }
+}</pre>
+      </div>
+    </div>
+    <ul>
+      <li>Da el recordatorio por guardado solo con un 200 y <code>"guardado": true</code>.</li>
+      <li>Si reintentas con el mismo <code>uuid</code> no se duplica: responde 200 con <code>"repetido": true</code> y lo que ya está guardado.</li>
+      <li>En la categoría <code>medicamento</code>, si el título no empieza con «Tomar», AMAIA lo antepone. Usa el título que vuelve en la respuesta.</li>
+      <li>Uno de una sola vez lleva <code>"tipo": "unico"</code>, <code>"fecha": "2026-12-03"</code> y, si quieres, <code>comentario</code>; no lleva <code>dias</code>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Listar</h2>
+    <div class="ejemplos">
+      <div>
+        <h3>Petición</h3>
+<pre>{
+  "accion": "listar",
+  "phone": "+56912345678"
+}</pre>
+      </div>
+      <div>
+        <h3>Respuesta 200</h3>
+<pre>{
+  "status": "ok",
+  "recordatorios": [
+    { "id": 188, "uuid": "a91d0e44-…", "estado": "activo",
+      "origen": "app", "version": 1, … },
+    { "id": 190, "uuid": "5c0e7b12-…", "estado": "pausado",
+      "origen": "web", "version": 2, … }
+  ]
+}</pre>
+      </div>
+    </div>
+    <p>Cada elemento trae los mismos campos que la respuesta de crear. Si no hay recordatorios, <code>recordatorios</code> viene como lista vacía.</p>
+    <div class="desliza">
+      <table>
+        <thead><tr><th>Campo</th><th>Significado</th></tr></thead>
+        <tbody>
+          <tr><td><code>id</code></td><td>Número del recordatorio en AMAIA. Es el <code>recordatorio_id</code> que llega en el push.</td></tr>
+          <tr><td><code>estado</code></td><td><code>activo</code> o <code>pausado</code>. La lista nunca trae borrados ni únicos ya avisados.</td></tr>
+          <tr><td><code>origen</code></td><td><code>app</code> si lo creó la persona en su teléfono; <code>web</code> si lo creó un administrador en la ficha.</td></tr>
+          <tr><td><code>version</code></td><td>Sube en 1 con cada cambio (pausar, reanudar). Sirve para saber si tu copia local está al día.</td></tr>
+          <tr><td><code>actualizado_at</code></td><td>Último cambio, en hora de Chile.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Actualizar</h2>
+    <p>Lleva el recordatorio completo, con los mismos campos que al crear y el <code>uuid</code> del que quieres cambiar. Se reemplaza todo su contenido.</p>
+    <div class="ejemplos">
+      <div>
+        <h3>Petición</h3>
+<pre>{
+  "accion": "actualizar",
+  "phone": "+56912345678",
+  "uuid": "a91d0e44-2c7b-4f15-8d3a-6e5b9c0f1d27",
+  "version": 1,
+  "categoria": "medicamento",
+  "tipo": "recurrente",
+  "titulo": "Losartán 50 mg",
+  "hora": "09:00",
+  "dias": ["lun", "mie", "vie"]
+}</pre>
+      </div>
+      <div>
+        <h3>Respuesta 200</h3>
+<pre>{
+  "status": "ok",
+  "cambiado": true,
+  "recordatorio": {
+    "id": 188,
+    "uuid": "a91d0e44-2c7b-4f15-8d3a-6e5b9c0f1d27",
+    "titulo": "Tomar Losartán 50 mg",
+    "hora": "09:00",
+    "estado": "activo",
+    "version": 2,
+    …
+  }
+}</pre>
+      </div>
+    </div>
+    <ul>
+      <li><strong>Lo que no envíes se borra.</strong> Si el recordatorio tenía un <code>comentario</code> y no lo incluyes, queda sin nota. Envía siempre todos los campos, como al crear.</li>
+      <li><strong>Puedes cambiar cualquier campo,</strong> incluso el <code>tipo</code>: de recurrente a único (con su <code>fecha</code>) y al revés. El <code>uuid</code> no cambia.</li>
+      <li><strong><code>version</code> es opcional.</strong> Envía la que recibiste por última vez. Si en AMAIA ya es otra, porque un administrador lo cambió en la ficha, no se pisa: responde 409 <code>conflicto</code> con el recordatorio actual en <code>recordatorio</code>. Reemplaza tu copia con ese y, si la persona aún quiere su cambio, reenvíalo con la versión nueva. Sin <code>version</code>, el cambio se aplica sobre lo que haya.</li>
+      <li><strong>Reintentar es seguro.</strong> Si la respuesta se pierde y repites la misma petición, responde 200 con <code>"cambiado": false</code> y no sube la versión, aunque la <code>version</code> que envías ya esté vieja.</li>
+      <li><strong>El estado no cambia.</strong> Uno pausado sigue pausado; para reanudarlo usa <code>reanudar</code>. Uno borrado o ya cumplido responde 409 <code>estado_invalido</code>: crea uno nuevo con otro <code>uuid</code>.</li>
+      <li>El próximo aviso se recalcula con el nuevo horario. Si la hora nueva de hoy ya pasó, avisa el próximo día que corresponda.</li>
+      <li>Funciona también sobre los recordatorios creados en la ficha, que siguen figurando con origen <code>web</code>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Pausar, reanudar y borrar</h2>
+    <div class="ejemplos">
+      <div>
+        <h3>Petición</h3>
+<pre>{
+  "accion": "borrar",
+  "phone": "+56912345678",
+  "uuid": "a91d0e44-2c7b-4f15-8d3a-6e5b9c0f1d27"
+}</pre>
+      </div>
+      <div>
+        <h3>Respuesta 200</h3>
+<pre>{
+  "status": "ok",
+  "recordatorio": {
+    "id": 188,
+    "uuid": "a91d0e44-2c7b-4f15-8d3a-6e5b9c0f1d27",
+    "estado": "borrado",
+    "version": 2,
+    …
+  }
+}</pre>
+      </div>
+    </div>
+    <ul>
+      <li>Las tres acciones llevan lo mismo: <code>phone</code> y <code>uuid</code>. Funcionan también sobre los recordatorios creados en la ficha.</li>
+      <li>Repetir la misma acción no es un error: pausar algo ya pausado o borrar algo ya borrado responde 200. Puedes reintentar sin riesgo.</li>
+      <li>La respuesta trae el recordatorio con el <code>estado</code> en que quedó: <code>pausado</code>, <code>activo</code> o <code>borrado</code>.</li>
+      <li>Borrar un recordatorio único que ya avisó responde 200 con estado <code>cumplido</code>: ya no volverá a avisar.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Cómo sincronizar</h2>
+    <ul>
+      <li><strong>Cuándo pedir la lista:</strong> al abrir la App, después de validar el teléfono (instalación o reinstalación) y después de cada Alive.</li>
+      <li><strong>La lista manda:</strong> lo que viene en ella es lo que existe. Un recordatorio local que ya está guardado en AMAIA y no viene en la lista fue borrado en la ficha o ya se cumplió: quítalo.</li>
+      <li><strong>Lo pendiente de subir no se toca:</strong> si la App tiene un recordatorio creado sin conexión, que todavía no recibió <code>"guardado": true</code>, no lo elimines al sincronizar; reintenta crearlo con su mismo <code>uuid</code>.</li>
+      <li><strong>Los de origen <code>web</code></strong> se muestran y avisan igual que los propios.</li>
+      <li><strong>Guarda la <code>version</code> de cada recordatorio</strong> tal como llega en la lista y en las respuestas; es la que enviarás al actualizar.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Errores</h2>
+    <div class="desliza">
+      <table>
+        <thead><tr><th>Código</th><th>Cuerpo</th><th>Cuándo</th></tr></thead>
+        <tbody>
+          <tr><td>400</td><td><code>{"status":"error","error":"json_invalido"}</code></td><td>El cuerpo no es un objeto JSON en UTF-8.</td></tr>
+          <tr><td>404</td><td><code>…"error":"telefono_no_habilitado"</code></td><td>El teléfono no es de un beneficiario activo con App. No se guarda nada.</td></tr>
+          <tr><td>404</td><td><code>…"error":"recordatorio_no_encontrado"</code></td><td>Ese <code>uuid</code> no existe para ese teléfono.</td></tr>
+          <tr><td>405</td><td><code>…"error":"metodo_no_permitido"</code></td><td>Método distinto de POST.</td></tr>
+          <tr><td>409</td><td><code>…"error":"uuid_en_uso"</code></td><td>Al crear: el <code>uuid</code> ya pertenece a otro beneficiario. Genera uno nuevo.</td></tr>
+          <tr><td>409</td><td><code>…"error":"estado_invalido"</code></td><td>Pausar, reanudar o actualizar algo ya borrado o cumplido.</td></tr>
+          <tr><td>409</td><td><code>…"error":"ya_paso"</code></td><td>Reanudar un recordatorio único cuya fecha ya pasó.</td></tr>
+          <tr><td>409</td><td><code>…"error":"conflicto"</code></td><td>Al actualizar: la <code>version</code> que enviaste ya no es la guardada. Trae <code>recordatorio</code> con lo que hay en AMAIA. En otras acciones: cambió en la ficha en el mismo instante; pide la lista y reintenta.</td></tr>
+          <tr><td>413</td><td><code>…"error":"cuerpo_muy_grande"</code></td><td>Cuerpo de más de 4 KB.</td></tr>
+          <tr><td>422</td><td><code>{"status":"error","errores":{"hora":"…"}}</code></td><td>Algún campo no cumple el formato. <code>errores</code> trae un motivo por campo.</td></tr>
+          <tr><td>500</td><td><code>…"error":"error_interno"</code></td><td>Falla del servidor. Se puede reintentar con el mismo <code>uuid</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Lo que no hay que enviar</h2>
+    <ul>
+      <li><strong>Id de usuario o de beneficiario.</strong> AMAIA obtiene al beneficiario desde <code>phone</code> y marca el origen como «App».</li>
+      <li><strong>Zona horaria.</strong> Fecha y hora se interpretan siempre en hora de Chile (<code>America/Santiago</code>).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Pendiente</h2>
+    <div class="nota">
+      <p><strong>Dos cosas todavía no están</strong> y necesito tu opinión sobre la primera:</p>
+      <ul>
+        <li><strong>Aviso de cambios.</strong> Cuando un administrador crea, pausa o borra en la ficha, AMAIA puede enviar un push silencioso de tipo <code>recordatorios_cambio</code> para que la App pida la lista al momento. ¿Puedes manejarlo? Mientras tanto la App se entera en la próxima sincronización.</li>
+        <li><strong>Seguridad.</strong> Hoy basta el teléfono para identificar a la persona. Más adelante se va a exigir un token firmado en cada llamada; te avisaremos con el detalle antes de activarlo.</li>
+      </ul>
+    </div>
+    <p>¿El selector de hora de la App puede limitarse a minutos de 5 en 5? AMAIA rechaza cualquier otro valor, porque revisa los avisos cada 5 minutos.</p>
+  </section>
+
+  <footer>En producción desde el 21-11-2026; la acción actualizar, desde el 23-11-2026. Los recordatorios quedan guardados y visibles en la ficha; el envío de los avisos push comienza cuando se habilite el módulo de notificaciones.</footer>
+</div>
+
+</body></html>

@@ -240,8 +240,8 @@ class _PermissionsPageState extends State<PermissionsPage>
               Expanded(
                 child: Text(
                   '¿Por qué son necesarios?',
-                  style:
-                      AppTextStyles.titleSmall.copyWith(color: AppColors.onFill),
+                  style: AppTextStyles.titleSmall
+                      .copyWith(color: AppColors.onFill),
                 ),
               ),
             ],

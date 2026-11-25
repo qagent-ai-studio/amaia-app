@@ -18,8 +18,7 @@ class SavedDevice extends Equatable {
     this.lastDoubleClick,
     this.lastLongClick,
     this.clickToOpenApp = 'single',
-    this.buttonAction =
-        'sms_and_call',
+    this.buttonAction = 'sms_and_call',
     this.emergencyPhone,
   });
 
@@ -159,10 +158,8 @@ class SavedDevice extends Equatable {
       lastLongClick: map['lastLongClick'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['lastLongClick'] as int)
           : null,
-      clickToOpenApp:
-          map['clickToOpenApp'] as String? ?? 'single',
-      buttonAction:
-          map['buttonAction'] as String? ?? 'open_app',
+      clickToOpenApp: map['clickToOpenApp'] as String? ?? 'single',
+      buttonAction: map['buttonAction'] as String? ?? 'open_app',
       emergencyPhone: map['emergencyPhone'] as String?,
     );
   }

@@ -39,7 +39,11 @@ class _LogsPageState extends State<LogsPage> {
   Future<void> _loadLogs() async {
     final logs = await (widget.logsLoader ??
         DeviceStorage.instance.getLogsForDevice)(widget.mac);
-    if (mounted) setState(() { _logs = logs; _isLoading = false; });
+    if (mounted)
+      setState(() {
+        _logs = logs;
+        _isLoading = false;
+      });
   }
 
   @override

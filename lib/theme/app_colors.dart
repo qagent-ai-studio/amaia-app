@@ -118,10 +118,12 @@ abstract final class AppColors {
     ColorPair('blanco sobre inicio paso ubicacion', onFill, stepGeoStart),
     ColorPair('blanco sobre fin paso ubicacion', onFill, stepGeoEnd),
     ColorPair('blanco sobre superficie oscura', onDark, surfaceDark),
-    ColorPair('secundario sobre superficie oscura', onDarkSecondary, surfaceDark),
+    ColorPair(
+        'secundario sobre superficie oscura', onDarkSecondary, surfaceDark),
     ColorPair('acento sobre superficie oscura', onDarkAccent, surfaceDark),
     ColorPair('violeta sobre superficie oscura', onDarkViolet, surfaceDark),
-    ColorPair('advertencia sobre superficie oscura', onDarkWarning, surfaceDark),
+    ColorPair(
+        'advertencia sobre superficie oscura', onDarkWarning, surfaceDark),
   ];
 
   static double contrastRatio(Color a, Color b) {

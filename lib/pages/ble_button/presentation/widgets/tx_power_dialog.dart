@@ -56,14 +56,15 @@ class _TxPowerDialogState extends State<TxPowerDialog> {
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text('Cancelar',
-                  style:
-                      AppTextStyles.bodyStrong.copyWith(color: AppColors.onDarkSecondary)),
+                  style: AppTextStyles.bodyStrong
+                      .copyWith(color: AppColors.onDarkSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.infoFill,
                 foregroundColor: AppColors.onFill,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: () => Navigator.pop(context, _selected.value),
               child: const Text('Guardar'),

@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 class BackGroundService {
   void disableBatteryOptimization() async {
     if (Platform.isAndroid) {
-
       final intent = AndroidIntent(
         action: 'android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
         data: 'package:com.amaia.alive.task.periodic',
