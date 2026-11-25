@@ -29,6 +29,13 @@ class RemindersPage extends StatefulWidget {
   static const String pendingLabel = 'Pendiente de guardar';
   static const String rejectedLabel = 'No se pudo guardar';
   static const String pauseLabel = 'Pausar';
+  static const String editLabel = 'Editar';
+  static const String editedMessage = 'Cambios guardados.';
+  static const String modifiedElsewhereMessage =
+      'Este recordatorio fue modificado en la ficha. Te mostramos cómo quedó; '
+      'puedes volver a editarlo.';
+  static const String goneMessage =
+      'Este recordatorio ya no existe. La lista se actualizó.';
   static const String resumeLabel = 'Reanudar';
   static const String deleteLabel = 'Borrar';
   static const String cancelLabel = 'Cancelar';
@@ -142,6 +149,7 @@ class _RemindersPageState extends State<RemindersPage> {
             busy: _busy.contains(reminder.uuid),
             onPause: () => _run(reminder, _Action.pause),
             onResume: () => _run(reminder, _Action.resume),
+            onEdit: () => _openEditor(reminder),
             onDelete: () => _confirmDelete(reminder),
           ),
       ],
@@ -199,6 +207,23 @@ class _RemindersPageState extends State<RemindersPage> {
     ));
   }
 
+  Future<void> _openEditor(Reminder reminder) async {
+    final outcome = await Navigator.of(context)
+        .push(MaterialPageRoute<ReminderChangeOutcome>(
+      builder: (_) =>
+          ReminderWizardPage(source: widget.source, initial: reminder),
+    ));
+    if (!mounted || outcome == null) return;
+    final message = switch (outcome) {
+      ReminderChangeOutcome.done => RemindersPage.editedMessage,
+      ReminderChangeOutcome.modifiedElsewhere ||
+      ReminderChangeOutcome.conflict =>
+        RemindersPage.modifiedElsewhereMessage,
+      _ => RemindersPage.goneMessage,
+    };
+    _showMessage(message, ok: outcome == ReminderChangeOutcome.done);
+  }
+
   Future<void> _confirmDelete(Reminder reminder) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -250,7 +275,8 @@ class _RemindersPageState extends State<RemindersPage> {
       ReminderChangeOutcome.done => action.doneMessage,
       ReminderChangeOutcome.offline =>
         'Sin conexión. No se pudo ${action.verb} el recordatorio.',
-      ReminderChangeOutcome.conflict =>
+      ReminderChangeOutcome.conflict ||
+      ReminderChangeOutcome.modifiedElsewhere =>
         'El recordatorio cambió en la ficha. La lista se actualizó.',
       ReminderChangeOutcome.expired =>
         'La fecha de este recordatorio ya pasó. No se puede reanudar.',
@@ -259,13 +285,15 @@ class _RemindersPageState extends State<RemindersPage> {
       ReminderChangeOutcome.failed =>
         'No se pudo ${action.verb} el recordatorio. Intenta de nuevo.',
     };
+    _showMessage(message, ok: outcome == ReminderChangeOutcome.done);
+  }
+
+  void _showMessage(String message, {required bool ok}) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: outcome == ReminderChangeOutcome.done
-          ? AppColors.surfaceDark
-          : AppColors.dangerFill,
+      backgroundColor: ok ? AppColors.surfaceDark : AppColors.dangerFill,
     ));
   }
 }
@@ -287,6 +315,7 @@ class _ReminderCard extends StatelessWidget {
     required this.busy,
     required this.onPause,
     required this.onResume,
+    required this.onEdit,
     required this.onDelete,
   });
 
@@ -294,6 +323,7 @@ class _ReminderCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onPause;
   final VoidCallback onResume;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -373,6 +403,13 @@ class _ReminderCard extends StatelessWidget {
                     label: RemindersPage.pauseLabel,
                     color: AppColors.accent,
                     onPressed: onPause,
+                  ),
+                if (synced)
+                  _action(
+                    icon: Icons.edit_outlined,
+                    label: RemindersPage.editLabel,
+                    color: AppColors.accent,
+                    onPressed: onEdit,
                   ),
                 _action(
                   icon: Icons.delete_outline_rounded,

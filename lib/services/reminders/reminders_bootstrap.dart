@@ -4,6 +4,7 @@ import 'package:amaia/services/push/push_preferences.dart';
 import 'package:amaia/services/reminders/reminders_api.dart';
 import 'package:amaia/services/reminders/reminders_repository.dart';
 import 'package:amaia/services/reminders/reminders_store.dart';
+import 'package:flutter/widgets.dart';
 import 'package:logger/logger.dart';
 
 RemindersRepository? remindersRepository;
@@ -37,5 +38,16 @@ Future<void> syncRemindersAfterAlive(
   } catch (error) {
     Logger()
         .w('No se pudo sincronizar los recordatorios tras el Alive: $error');
+  }
+}
+
+class RemindersForegroundSync with WidgetsBindingObserver {
+  RemindersForegroundSync(this._source);
+
+  final RemindersSource? Function() _source;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) syncReminders(_source());
   }
 }

@@ -40,6 +40,7 @@ class PushService implements InboxSource {
     required bool isIOS,
     PushPresenter? presenter,
     Future<void> Function()? syncSharedConfig,
+    Future<void> Function()? onRemindersChange,
     Logger? logger,
   })  : _messaging = messaging,
         _api = api,
@@ -48,6 +49,7 @@ class PushService implements InboxSource {
         _isIOS = isIOS,
         _presenter = presenter,
         _syncSharedConfig = syncSharedConfig,
+        _onRemindersChange = onRemindersChange,
         _logger = logger ?? Logger();
 
   final PushMessaging _messaging;
@@ -57,6 +59,7 @@ class PushService implements InboxSource {
   final bool _isIOS;
   final PushPresenter? _presenter;
   final Future<void> Function()? _syncSharedConfig;
+  final Future<void> Function()? _onRemindersChange;
   final Logger _logger;
   final List<StreamSubscription<Object>> _subscriptions = [];
   String? _registeredKey;
@@ -81,6 +84,7 @@ class PushService implements InboxSource {
       ..add(_messaging.onRegistered.listen(registerDevice))
       ..add(_messaging.onMessage.listen(handleForegroundMessage))
       ..add(_messaging.onMessageOpenedApp
+          .where((message) => !message.isRemindersChange)
           .listen((message) => openNotification(message.id)));
 
     final presenter = _presenter;
@@ -91,7 +95,9 @@ class PushService implements InboxSource {
     }
 
     final initial = await _messaging.getInitialMessage();
-    if (initial != null) await openNotification(initial.id);
+    if (initial != null && !initial.isRemindersChange) {
+      await openNotification(initial.id);
+    }
 
     if (await _preferences.phone() != null &&
         !await _preferences.permissionRequested()) {
@@ -137,6 +143,10 @@ class PushService implements InboxSource {
   }
 
   Future<void> handleForegroundMessage(PushMessage message) async {
+    if (message.isRemindersChange) {
+      await _remindersChanged();
+      return;
+    }
     final presenter = _presenter;
     if (!_isIOS && presenter != null) {
       try {
@@ -199,6 +209,17 @@ class PushService implements InboxSource {
     final cached = await _store.loadInbox();
     _unreadCount.value = cached.where((item) => !item.read).length;
     return InboxResult(items: cached, offline: true);
+  }
+
+  Future<void> _remindersChanged() async {
+    final onRemindersChange = _onRemindersChange;
+    if (onRemindersChange == null) return;
+    try {
+      await onRemindersChange();
+    } catch (error) {
+      _logger
+          .w('No se pudo sincronizar los recordatorios tras el push: $error');
+    }
   }
 
   Future<void> _syncShared() async {

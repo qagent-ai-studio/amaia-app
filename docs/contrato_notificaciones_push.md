@@ -121,10 +121,12 @@ Respuesta `200`:
 
 ## 7. Mensaje FCM
 
-Cada aviso se envía con un bloque `notification` (lo muestra el sistema aunque la app esté cerrada) y un bloque `data` con `id` y `group`.
+Cada aviso se envía con un bloque `notification` (lo muestra el sistema aunque la app esté cerrada) y un bloque `data` con `type`, `id` y `group`.
 
 | Campo | Uso |
 |---|---|
+| `data.type` | Siempre presente. `reminder` (aviso de un recordatorio), `info` (informativo) o `reminders_change` (silencioso, ver más abajo). Si falta o trae otro valor, la app lo trata como `info` |
+| `data.reminder_id` | Solo en `reminder`: el `id` del recordatorio en la API de recordatorios |
 | `data.id` | Identificador único del aviso. Es el `id` de los estados y de la bandeja |
 | `data.group` | Identificador de agrupación. Los reenvíos de un mismo recordatorio usan el mismo `group`, y la notificación nueva **reemplaza** a la anterior en lugar de acumularse. Si se omite, la app usa `id` |
 | `android.notification.channel_id` | Siempre `avisos_recordatorios` |
@@ -147,19 +149,21 @@ Los reenvíos de un recordatorio deben usar un `data.id` nuevo en cada envío si
       "body": "Recuerde su control médico del jueves a las 10:00."
     },
     "data": {
-      "id": "rec-2026-11-16-001",
-      "group": "control-medico-jueves"
+      "type": "reminder",
+      "id": "r-310",
+      "group": "r-310",
+      "reminder_id": "188"
     },
     "android": {
       "priority": "HIGH",
       "notification": {
         "channel_id": "avisos_recordatorios",
-        "tag": "control-medico-jueves"
+        "tag": "r-310"
       }
     },
     "apns": {
       "headers": {
-        "apns-collapse-id": "control-medico-jueves",
+        "apns-collapse-id": "r-310",
         "apns-priority": "10"
       },
       "payload": {
@@ -174,6 +178,24 @@ Los reenvíos de un recordatorio deben usar un `data.id` nuevo en cada envío si
 ```
 
 `message.fid` es el `fid` recibido en el registro del dispositivo para ese teléfono. La Firebase Admin SDK lo soporta desde la versión 14 (`FidMessage`), donde `token` queda obsoleto; en Node se envía con `admin.messaging().send({ fid, ... })`.
+
+### Push silencioso `reminders_change`
+
+Avisa que cambiaron los recordatorios de la persona, por ejemplo porque un administrador creó uno en la ficha. No lleva `notification` ni `id`: la app no muestra nada, no lo agrega a la bandeja, no informa estados y pide la lista de recordatorios. En iOS requiere `content-available: 1`, `apns-push-type: background` y prioridad 5; iOS puede no entregarlo si la persona cerró la app deslizándola, por eso la app también sincroniza al volver a primer plano.
+
+```json
+{
+  "message": {
+    "fid": "dGhpcyBpcyBhIEZJRA",
+    "data": { "type": "reminders_change" },
+    "android": { "priority": "normal" },
+    "apns": {
+      "headers": { "apns-push-type": "background", "apns-priority": "5" },
+      "payload": { "aps": { "content-available": 1 } }
+    }
+  }
+}
+```
 
 ### Contenido sensible
 

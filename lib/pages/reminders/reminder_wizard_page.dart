@@ -21,12 +21,23 @@ enum ReminderWizardStep {
 }
 
 class ReminderWizardPage extends StatefulWidget {
-  const ReminderWizardPage({super.key, required this.source, this.now});
+  const ReminderWizardPage({
+    super.key,
+    required this.source,
+    this.initial,
+    this.now,
+  });
 
   static const String nextLabel = 'Siguiente';
   static const String backLabel = 'Volver';
   static const String skipLabel = 'Omitir';
   static const String saveLabel = 'Guardar recordatorio';
+  static const String saveChangesLabel = 'Guardar cambios';
+  static const String cancelEditLabel = 'Cancelar';
+  static const String editOfflineMessage =
+      'Sin conexión. No se pudo guardar el cambio. Intenta de nuevo.';
+  static const String editFailedMessage =
+      'No se pudo guardar el cambio. Intenta de nuevo.';
   static const String anotherLabel = 'Crear otro recordatorio';
   static const String doneLabel = 'Volver a mis recordatorios';
   static const String todayLabel = 'Hoy';
@@ -49,6 +60,7 @@ class ReminderWizardPage extends StatefulWidget {
   static const int commentMaxLength = 500;
 
   final RemindersSource source;
+  final Reminder? initial;
   final DateTime Function()? now;
 
   @override
@@ -70,10 +82,13 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
   final Set<String> _days = {};
   bool _saving = false;
   ReminderCreateResult? _result;
+  String? _editError;
 
   @override
   void initState() {
     super.initState();
+    final initial = widget.initial;
+    if (initial != null) _load(initial);
     _title.addListener(_refresh);
   }
 
@@ -106,6 +121,8 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
 
   DateTime get _now => widget.now?.call() ?? DateTime.now();
 
+  bool get _editing => widget.initial != null;
+
   List<ReminderWizardStep> get _steps => [
         ReminderWizardStep.category,
         ReminderWizardStep.title,
@@ -136,8 +153,14 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
 
   Reminder get _draft {
     final recurring = _kind == ReminderKind.recurrente;
+    final initial = widget.initial;
     return Reminder(
       uuid: _uuid,
+      serverId: initial?.serverId,
+      state: initial?.state ?? ReminderState.activo,
+      origin: initial?.origin ?? ReminderOrigin.app,
+      version: initial?.version ?? 0,
+      sync: initial?.sync ?? ReminderSync.pending,
       category: _category ?? ReminderCategory.otro,
       kind: _kind ?? ReminderKind.unico,
       title: _title.text.trim(),
@@ -244,9 +267,16 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
       ReminderWizardStep.days => [
           _primary(ReminderWizardPage.nextLabel, _days.isEmpty ? null : _next)
         ],
-      ReminderWizardStep.confirm => [
-          _primary(ReminderWizardPage.saveLabel, _saving ? null : _save),
-        ],
+      ReminderWizardStep.confirm => _editing
+          ? [
+              _primary(ReminderWizardPage.saveChangesLabel,
+                  _saving ? null : _saveChanges),
+              _secondary(ReminderWizardPage.cancelEditLabel,
+                  () => Navigator.of(context).pop()),
+            ]
+          : [
+              _primary(ReminderWizardPage.saveLabel, _saving ? null : _save),
+            ],
     };
     if (buttons.isEmpty) return const [];
     return [
@@ -528,9 +558,21 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
   List<Widget> _confirmStep() {
     final draft = _draft;
     final comment = draft.comment;
+    final error = _editError;
     return [
       _question('¿Está todo bien?', 'Revisa antes de guardar.'),
       _summary(draft, comment),
+      if (error != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              error,
+              style: AppTextStyles.bodyStrong.copyWith(color: AppColors.danger),
+            ),
+          ),
+        ),
     ];
   }
 
@@ -830,6 +872,24 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
 
   void _refresh() => setState(() {});
 
+  void _load(Reminder reminder) {
+    final parts = reminder.time.split(':');
+    final recurring = reminder.kind == ReminderKind.recurrente;
+    _uuid = reminder.uuid;
+    _category = reminder.category;
+    _kind = reminder.kind;
+    _title.text = reminder.title;
+    _comment.text = reminder.comment ?? '';
+    _date = recurring ? null : DateTime.tryParse(reminder.date ?? '');
+    _hour = int.tryParse(parts.first) ?? 9;
+    _minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+    _timeChosen = true;
+    if (recurring) {
+      _everyDay = reminder.days.length == ReminderDays.all.length;
+      _days.addAll(reminder.days);
+    }
+  }
+
   void _next() {
     final steps = _steps;
     final index = steps.indexOf(_step);
@@ -917,6 +977,33 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
       _saving = false;
       _result = result;
     });
+  }
+
+  Future<void> _saveChanges() async {
+    setState(() {
+      _saving = true;
+      _editError = null;
+    });
+    final outcome = await widget.source.update(_draft);
+    if (!mounted) return;
+    switch (outcome) {
+      case ReminderChangeOutcome.offline:
+        setState(() {
+          _saving = false;
+          _editError = ReminderWizardPage.editOfflineMessage;
+        });
+      case ReminderChangeOutcome.failed:
+      case ReminderChangeOutcome.expired:
+        setState(() {
+          _saving = false;
+          _editError = ReminderWizardPage.editFailedMessage;
+        });
+      case ReminderChangeOutcome.done:
+      case ReminderChangeOutcome.conflict:
+      case ReminderChangeOutcome.modifiedElsewhere:
+      case ReminderChangeOutcome.stale:
+        Navigator.of(context).pop(outcome);
+    }
   }
 
   void _restart() {

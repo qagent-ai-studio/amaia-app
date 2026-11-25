@@ -8,7 +8,15 @@ import 'package:logger/logger.dart';
 
 enum ReminderCreateOutcome { saved, queued, rejected }
 
-enum ReminderChangeOutcome { done, offline, conflict, expired, stale, failed }
+enum ReminderChangeOutcome {
+  done,
+  offline,
+  conflict,
+  modifiedElsewhere,
+  expired,
+  stale,
+  failed,
+}
 
 class ReminderCreateResult {
   const ReminderCreateResult(this.outcome, this.reminder);
@@ -31,6 +39,8 @@ abstract class RemindersSource {
   Future<ReminderChangeOutcome> resume(Reminder reminder);
 
   Future<ReminderChangeOutcome> delete(Reminder reminder);
+
+  Future<ReminderChangeOutcome> update(Reminder reminder);
 }
 
 class RemindersRepository implements RemindersSource {
@@ -101,6 +111,44 @@ class RemindersRepository implements RemindersSource {
         : outcome;
   }
 
+  @override
+  Future<ReminderChangeOutcome> update(Reminder reminder) async {
+    if (reminder.sync != ReminderSync.synced) {
+      return ReminderChangeOutcome.failed;
+    }
+    final phone = await _phone();
+    if (phone == null) return ReminderChangeOutcome.failed;
+    try {
+      final result = await _api.update(phone, reminder);
+      await _store.save(result.reminder);
+      _offline.value = false;
+      await _publish();
+      return ReminderChangeOutcome.done;
+    } on RemindersApiException catch (error) {
+      if (error.isNetwork) {
+        _offline.value = true;
+        return ReminderChangeOutcome.offline;
+      }
+      switch (error.error) {
+        case 'conflict':
+          final current = error.reminder;
+          if (current == null) {
+            await sync();
+            return ReminderChangeOutcome.conflict;
+          }
+          await _store.save(current);
+          await _publish();
+          return ReminderChangeOutcome.modifiedElsewhere;
+        case 'invalid_state':
+        case 'reminder_not_found':
+          await sync();
+          return ReminderChangeOutcome.stale;
+      }
+      _logger.w('No se pudo editar el recordatorio ${reminder.uuid}: $error');
+      return ReminderChangeOutcome.failed;
+    }
+  }
+
   Future<void> _sync() async {
     try {
       final phone = await _phone();
@@ -167,13 +215,13 @@ class RemindersRepository implements RemindersSource {
         return ReminderChangeOutcome.offline;
       }
       switch (error.error) {
-        case 'conflicto':
+        case 'conflict':
           await sync();
           return ReminderChangeOutcome.conflict;
-        case 'ya_paso':
+        case 'already_passed':
           return ReminderChangeOutcome.expired;
-        case 'estado_invalido':
-        case 'recordatorio_no_encontrado':
+        case 'invalid_state':
+        case 'reminder_not_found':
           await sync();
           return ReminderChangeOutcome.stale;
       }

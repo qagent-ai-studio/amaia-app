@@ -1,5 +1,6 @@
 import 'package:amaia/models/alive.dart';
 import 'package:amaia/services/reminders/reminders_bootstrap.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'reminders_fakes.dart';
@@ -38,5 +39,33 @@ void main() {
     final source = FakeReminders();
     await syncReminders(source);
     expect(source.syncs, 1);
+  });
+
+  testWidgets('volver a primer plano sincroniza los recordatorios',
+      (tester) async {
+    final source = FakeReminders();
+    final observer = RemindersForegroundSync(() => source);
+    tester.binding.addObserver(observer);
+    addTearDown(() => tester.binding.removeObserver(observer));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    expect(source.syncs, 0);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(source.syncs, 1);
+  });
+
+  testWidgets('sin repositorio no falla al volver a primer plano',
+      (tester) async {
+    final observer = RemindersForegroundSync(() => null);
+    tester.binding.addObserver(observer);
+    addTearDown(() => tester.binding.removeObserver(observer));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
   });
 }

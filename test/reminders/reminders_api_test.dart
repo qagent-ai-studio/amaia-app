@@ -44,9 +44,9 @@ void main() {
   test('create envia el recordatorio y devuelve lo guardado', () async {
     final api = apiReturning(200, {
       'status': 'ok',
-      'guardado': true,
-      'repetido': false,
-      'recordatorio': recurrentJson(),
+      'saved': true,
+      'duplicate': false,
+      'reminder': recurrentJson(),
     });
     final result = await api.create(_phone, reminder);
 
@@ -54,11 +54,15 @@ void main() {
     expect(requests.single.url.toString(), _url);
     expect(requests.single.headers['Content-Type'],
         startsWith('application/json'));
-    expect(sent()['accion'], 'crear');
+    expect(sent()['action'], 'create');
     expect(sent()['phone'], _phone);
-    expect(sent()['dias'], ['lun', 'mie', 'vie']);
+    expect(sent()['days'], ['mon', 'wed', 'fri']);
+    expect(
+        sent().keys,
+        isNot(contains(
+            anyOf('accion', 'categoria', 'tipo', 'titulo', 'hora', 'dias'))));
     expect(result.saved, isTrue);
-    expect(result.repeated, isFalse);
+    expect(result.duplicate, isFalse);
     expect(result.reminder.title, 'Tomar Losartán');
     expect(result.reminder.serverId, 188);
   });
@@ -66,55 +70,128 @@ void main() {
   test('create repetido devuelve lo que ya estaba guardado', () async {
     final api = apiReturning(200, {
       'status': 'ok',
-      'guardado': true,
-      'repetido': true,
-      'recordatorio': recurrentJson(),
+      'saved': true,
+      'duplicate': true,
+      'reminder': recurrentJson(),
     });
     final result = await api.create(_phone, reminder);
-    expect(result.repeated, isTrue);
+    expect(result.duplicate, isTrue);
     expect(result.saved, isTrue);
+  });
+
+  group('update', () {
+    final synced = Reminder.fromJson(recurrentJson());
+
+    test('envia el recordatorio completo con action update y version',
+        () async {
+      final api = apiReturning(200, {
+        'status': 'ok',
+        'changed': true,
+        'reminder': {...recurrentJson(), 'time': '09:00', 'version': 2},
+      });
+      final result = await api.update(
+        _phone,
+        Reminder.fromJson({...recurrentJson(), 'time': '09:00'}),
+      );
+
+      expect(sent(), {
+        'action': 'update',
+        'phone': _phone,
+        'uuid': synced.uuid,
+        'category': 'medication',
+        'recurrence': 'weekly',
+        'title': 'Tomar Losartán',
+        'time': '09:00',
+        'days': ['mon', 'wed', 'fri'],
+        'version': 1,
+      });
+      expect(result.changed, isTrue);
+      expect(result.reminder.version, 2);
+      expect(result.reminder.time, '09:00');
+    });
+
+    test('un unico lleva date y comment y no days', () async {
+      final api = apiReturning(200, {
+        'status': 'ok',
+        'changed': true,
+        'reminder': oneTimeJson(),
+      });
+      await api.update(_phone, Reminder.fromJson(oneTimeJson()));
+
+      expect(sent()['recurrence'], 'once');
+      expect(sent()['date'], '2026-12-03');
+      expect(sent()['comment'], 'Llevar exámenes');
+      expect(sent().containsKey('days'), isFalse);
+      expect(sent()['version'], 2);
+    });
+
+    test('un reintento sin cambios devuelve changed false', () async {
+      final api = apiReturning(200, {
+        'status': 'ok',
+        'changed': false,
+        'reminder': recurrentJson(),
+      });
+      final result = await api.update(_phone, synced);
+      expect(result.changed, isFalse);
+      expect(result.reminder.version, 1);
+    });
+
+    test('409 conflict trae el recordatorio guardado en AMAIA', () async {
+      final api = apiReturning(409, {
+        'status': 'error',
+        'error': 'conflict',
+        'reminder': {...recurrentJson(), 'time': '07:00', 'version': 3},
+      });
+      await expectLater(
+        api.update(_phone, synced),
+        throwsA(isA<RemindersApiException>()
+            .having((e) => e.error, 'error', 'conflict')
+            .having((e) => e.reminder?.time, 'hora', '07:00')
+            .having((e) => e.reminder?.version, 'version', 3)),
+      );
+    });
   });
 
   test('list envia solo el telefono y devuelve la lista', () async {
     final api = apiReturning(200, {
       'status': 'ok',
-      'recordatorios': [recurrentJson(), oneTimeJson()],
+      'reminders': [recurrentJson(), oneTimeJson()],
     });
     final list = await api.list(_phone);
 
-    expect(sent(), {'accion': 'listar', 'phone': _phone});
+    expect(sent(), {'action': 'list', 'phone': _phone});
     expect(list.map((r) => r.serverId), [188, 190]);
   });
 
   test('list vacia devuelve una lista vacia', () async {
-    final api = apiReturning(200, {'status': 'ok', 'recordatorios': []});
+    final api = apiReturning(200, {'status': 'ok', 'reminders': []});
     expect(await api.list(_phone), isEmpty);
   });
 
   for (final entry in {
-    'pausar': (RemindersApi api) => api.pause(_phone, 'u1'),
-    'reanudar': (RemindersApi api) => api.resume(_phone, 'u1'),
-    'borrar': (RemindersApi api) => api.delete(_phone, 'u1'),
+    'pause': (RemindersApi api) => api.pause(_phone, 'u1'),
+    'resume': (RemindersApi api) => api.resume(_phone, 'u1'),
+    'delete': (RemindersApi api) => api.delete(_phone, 'u1'),
   }.entries) {
     test('${entry.key} envia telefono y uuid y devuelve el estado', () async {
       final api = apiReturning(200, {
         'status': 'ok',
-        'recordatorio': {...recurrentJson(), 'estado': 'pausado', 'version': 2},
+        'reminder': {...recurrentJson(), 'state': 'paused', 'version': 2},
       });
       final result = await entry.value(api);
-      expect(sent(), {'accion': entry.key, 'phone': _phone, 'uuid': 'u1'});
+      expect(sent(), {'action': entry.key, 'phone': _phone, 'uuid': 'u1'});
       expect(result.state, ReminderState.pausado);
       expect(result.version, 2);
     });
   }
 
   for (final entry in {
-    400: 'json_invalido',
-    404: 'telefono_no_habilitado',
-    405: 'metodo_no_permitido',
-    409: 'conflicto',
-    413: 'cuerpo_muy_grande',
-    500: 'error_interno',
+    400: 'invalid_json',
+    404: 'phone_not_enabled',
+    405: 'method_not_allowed',
+    409: 'conflict',
+    413: 'body_too_large',
+    500: 'internal_error',
   }.entries) {
     test('${entry.key} ${entry.value} lanza la excepcion con el codigo',
         () async {
@@ -131,13 +208,13 @@ void main() {
   }
 
   for (final error in [
-    'recordatorio_no_encontrado',
-    'uuid_en_uso',
-    'estado_invalido',
-    'ya_paso',
+    'reminder_not_found',
+    'uuid_in_use',
+    'invalid_state',
+    'already_passed',
   ]) {
     test('$error se distingue por su codigo', () async {
-      final status = error == 'recordatorio_no_encontrado' ? 404 : 409;
+      final status = error == 'reminder_not_found' ? 404 : 409;
       final api = apiReturning(status, {'status': 'error', 'error': error});
       await expectLater(
         api.resume(_phone, 'u1'),
@@ -151,15 +228,15 @@ void main() {
   test('422 entrega el motivo por campo', () async {
     final api = apiReturning(422, {
       'status': 'error',
-      'errores': {'hora': 'Debe ser de 5 en 5', 'fecha': 'Ya pasó'},
+      'errors': {'time': 'Debe ser de 5 en 5', 'date': 'Ya pasó'},
     });
     await expectLater(
       api.create(_phone, reminder),
       throwsA(isA<RemindersApiException>()
           .having((e) => e.status, 'status', 422)
           .having((e) => e.fields, 'fields', {
-        'hora': 'Debe ser de 5 en 5',
-        'fecha': 'Ya pasó'
+        'time': 'Debe ser de 5 en 5',
+        'date': 'Ya pasó'
       }).having((e) => e.isRetryable, 'reintentable', isFalse)),
     );
   });

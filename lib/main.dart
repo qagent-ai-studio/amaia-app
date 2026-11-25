@@ -40,6 +40,8 @@ Future main() async {
   final push = await createPushService();
   unawaited(startPushService(push));
   unawaited(syncReminders(createRemindersRepository()));
+  WidgetsBinding.instance
+      .addObserver(RemindersForegroundSync(() => remindersRepository));
 
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])
       .then((value) => runApp(const NavigationApp()));

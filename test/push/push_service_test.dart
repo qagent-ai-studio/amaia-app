@@ -1,3 +1,4 @@
+import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/push/push_message.dart';
 import 'package:amaia/services/push/push_presenter.dart';
 import 'package:amaia/services/push/push_notification_item.dart';
@@ -20,13 +21,18 @@ void main() {
     server = FakeServer();
   });
 
-  Future<PushService> service({bool isIOS = false}) async => PushService(
+  Future<PushService> service({
+    bool isIOS = false,
+    Future<void> Function()? onRemindersChange,
+  }) async =>
+      PushService(
         messaging: messaging,
         api: server.api(),
         store: await memoryStore(),
         preferences: preferences,
         isIOS: isIOS,
         presenter: isIOS ? null : presenter,
+        onRemindersChange: onRemindersChange,
         logger: Logger(level: Level.off),
       );
 
@@ -213,6 +219,72 @@ void main() {
         isFalse,
       );
       expect(server.statusBodies.single['status'], 'delivered');
+    });
+  });
+
+  group('cambio silencioso de recordatorios', () {
+    for (final isIOS in [false, true]) {
+      test(
+          'reminders_change sincroniza sin mostrar ni tocar la bandeja '
+          '(${isIOS ? 'iOS' : 'Android'})', () async {
+        var syncs = 0;
+        final push = await service(
+          isIOS: isIOS,
+          onRemindersChange: () async => syncs++,
+        );
+        await push.handleForegroundMessage(const PushMessage.remindersChange());
+
+        expect(syncs, 1);
+        expect(presenter.shown, isEmpty);
+        expect(server.statusBodies, isEmpty);
+        expect(push.inboxVersion.value, 0);
+        expect(push.unreadCount.value, 0);
+      });
+    }
+
+    test('una falla al sincronizar no rompe el manejo del push', () async {
+      final push = await service(
+        onRemindersChange: () async => throw Exception('sin red'),
+      );
+      await push.handleForegroundMessage(const PushMessage.remindersChange());
+      expect(presenter.shown, isEmpty);
+    });
+
+    test('reminders_change que llega por el stream de Firebase sincroniza',
+        () async {
+      var syncs = 0;
+      final push = await service(onRemindersChange: () async => syncs++);
+      await push.start();
+      messaging.messages.add(const PushMessage.remindersChange());
+      await pumpEventQueue();
+
+      expect(syncs, 1);
+      expect(presenter.shown, isEmpty);
+    });
+  });
+
+  group('handler de segundo plano', () {
+    test('reminders_change sincroniza en Android y en iOS', () {
+      for (final isIOS in [false, true]) {
+        expect(
+          pushBackgroundAction({'type': 'reminders_change'}, isIOS: isIOS),
+          PushBackgroundAction.syncReminders,
+        );
+      }
+    });
+
+    test('reminder e info informan entregado solo en Android', () {
+      for (final type in ['reminder', 'info']) {
+        final data = {'type': type, 'id': 'x-1', 'reminder_id': '1'};
+        expect(pushBackgroundAction(data, isIOS: false),
+            PushBackgroundAction.reportDelivered);
+        expect(
+            pushBackgroundAction(data, isIOS: true), PushBackgroundAction.none);
+      }
+    });
+
+    test('un push sin id ni tipo conocido no hace nada', () {
+      expect(pushBackgroundAction({}, isIOS: false), PushBackgroundAction.none);
     });
   });
 

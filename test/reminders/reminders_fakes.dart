@@ -28,21 +28,21 @@ class FakeAmaia {
   );
 
   List<String> get actions =>
-      requests.map((request) => request['accion'] as String).toList();
+      requests.map((request) => request['action'] as String).toList();
 
-  Map<String, dynamic> seed(Reminder reminder, {String origen = 'web'}) {
+  Map<String, dynamic> seed(Reminder reminder, {String origin = 'web'}) {
     final json = {
       'id': _nextId++,
       'uuid': reminder.uuid,
-      'categoria': reminder.category.value,
-      'tipo': reminder.kind.value,
-      'titulo': reminder.title,
-      'comentario': reminder.comment,
-      'fecha': reminder.date,
-      'hora': reminder.time,
-      'dias': reminder.days,
-      'estado': reminder.state.value,
-      'origen': origen,
+      'category': reminder.category.wire,
+      'recurrence': reminder.kind.wire,
+      'title': reminder.title,
+      'comment': reminder.comment,
+      'date': reminder.date,
+      'time': reminder.time,
+      'days': ReminderDays.toWire(reminder.days),
+      'state': reminder.state.wire,
+      'origin': origin,
       'version': 1,
     };
     stored[reminder.uuid] = json;
@@ -69,61 +69,91 @@ class FakeAmaia {
       return _json(status, {
         'status': 'error',
         if (error != null) 'error': error,
-        if (fields != null) 'errores': fields,
+        if (fields != null) 'errors': fields,
       });
     }
     final uuid = body['uuid'] as String?;
-    switch (body['accion']) {
-      case 'listar':
+    switch (body['action']) {
+      case 'list':
         return _json(200, {
           'status': 'ok',
-          'recordatorios': stored.values
+          'reminders': stored.values
               .where((json) =>
-                  json['estado'] == 'activo' || json['estado'] == 'pausado')
+                  json['state'] == 'active' || json['state'] == 'paused')
               .toList(),
         });
-      case 'crear':
-        final repeated = stored.containsKey(uuid);
-        if (!repeated) {
-          final title = body['titulo'] as String;
+      case 'create':
+        final duplicate = stored.containsKey(uuid);
+        if (!duplicate) {
           stored[uuid!] = {
             'id': _nextId++,
             'uuid': uuid,
-            'categoria': body['categoria'],
-            'tipo': body['tipo'],
-            'titulo': body['categoria'] == 'medicamento' &&
-                    !title.toLowerCase().startsWith('tomar')
-                ? 'Tomar $title'
-                : title,
-            'comentario': body['comentario'],
-            'fecha': body['fecha'],
-            'hora': body['hora'],
-            'dias': body['dias'] ?? [],
-            'estado': 'activo',
-            'origen': 'app',
+            ..._content(body),
+            'state': 'active',
+            'origin': 'app',
             'version': 1,
           };
         }
         return _json(200, {
           'status': 'ok',
-          'guardado': true,
-          'repetido': repeated,
-          'recordatorio': stored[uuid],
+          'saved': true,
+          'duplicate': duplicate,
+          'reminder': stored[uuid],
         });
+      case 'update':
+        final json = stored[uuid];
+        if (json == null) {
+          return _json(404, {'status': 'error', 'error': 'reminder_not_found'});
+        }
+        if (json['state'] == 'deleted' || json['state'] == 'completed') {
+          return _json(409, {'status': 'error', 'error': 'invalid_state'});
+        }
+        final version = body['version'];
+        final content = _content(body);
+        final same = content.entries
+            .every((e) => jsonEncode(json[e.key]) == jsonEncode(e.value));
+        if (same) {
+          return _json(
+              200, {'status': 'ok', 'changed': false, 'reminder': json});
+        }
+        if (version != null && version != json['version']) {
+          return _json(
+              409, {'status': 'error', 'error': 'conflict', 'reminder': json});
+        }
+        json
+          ..addAll(content)
+          ..['version'] = (json['version'] as int) + 1;
+        return _json(200, {'status': 'ok', 'changed': true, 'reminder': json});
       default:
         final json = stored[uuid];
         if (json == null) {
-          return _json(
-              404, {'status': 'error', 'error': 'recordatorio_no_encontrado'});
+          return _json(404, {'status': 'error', 'error': 'reminder_not_found'});
         }
-        json['estado'] = switch (body['accion']) {
-          'pausar' => 'pausado',
-          'reanudar' => 'activo',
-          _ => 'borrado',
+        json['state'] = switch (body['action']) {
+          'pause' => 'paused',
+          'resume' => 'active',
+          _ => 'deleted',
         };
         json['version'] = (json['version'] as int) + 1;
-        return _json(200, {'status': 'ok', 'recordatorio': json});
+        return _json(200, {'status': 'ok', 'reminder': json});
     }
+  }
+
+  Map<String, dynamic> _content(Map<String, dynamic> body) {
+    final title = body['title'] as String;
+    final once = body['recurrence'] == 'once';
+    return {
+      'category': body['category'],
+      'recurrence': body['recurrence'],
+      'title': body['category'] == 'medication' &&
+              !title.toLowerCase().startsWith('tomar')
+          ? 'Tomar $title'
+          : title,
+      'comment': once ? body['comment'] : null,
+      'date': once ? body['date'] : null,
+      'time': body['time'],
+      'days': once ? [] : body['days'] ?? [],
+    };
   }
 
   http.Response _json(int status, Object body) =>
@@ -182,6 +212,7 @@ class FakeReminders implements RemindersSource {
   final ValueNotifier<List<Reminder>?> _reminders;
   final ValueNotifier<bool> _offline = ValueNotifier(false);
   final List<String> calls = [];
+  final List<Reminder> edited = [];
   ReminderChangeOutcome changeOutcome = ReminderChangeOutcome.done;
   ReminderCreateOutcome createOutcome = ReminderCreateOutcome.saved;
   String Function(Reminder draft)? savedTitle;
@@ -233,6 +264,19 @@ class FakeReminders implements RemindersSource {
   @override
   Future<ReminderChangeOutcome> resume(Reminder reminder) async {
     calls.add('reanudar ${reminder.uuid}');
+    return changeOutcome;
+  }
+
+  @override
+  Future<ReminderChangeOutcome> update(Reminder reminder) async {
+    calls.add('editar ${reminder.uuid} ${reminder.time}');
+    edited.add(reminder);
+    if (changeOutcome == ReminderChangeOutcome.done) {
+      _reminders.value = [
+        for (final item in _reminders.value ?? const <Reminder>[])
+          item.uuid == reminder.uuid ? reminder : item,
+      ];
+    }
     return changeOutcome;
   }
 

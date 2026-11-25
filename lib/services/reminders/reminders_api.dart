@@ -10,6 +10,7 @@ class RemindersApiException implements Exception {
     this.status,
     this.error,
     this.fields = const {},
+    this.reminder,
   });
 
   const RemindersApiException.network() : this();
@@ -17,6 +18,7 @@ class RemindersApiException implements Exception {
   final int? status;
   final String? error;
   final Map<String, String> fields;
+  final Reminder? reminder;
 
   bool get isNetwork => status == null;
 
@@ -31,12 +33,19 @@ class ReminderCreation {
   const ReminderCreation({
     required this.reminder,
     required this.saved,
-    required this.repeated,
+    required this.duplicate,
   });
 
   final Reminder reminder;
   final bool saved;
-  final bool repeated;
+  final bool duplicate;
+}
+
+class ReminderUpdate {
+  const ReminderUpdate({required this.reminder, required this.changed});
+
+  final Reminder reminder;
+  final bool changed;
 }
 
 class RemindersApi {
@@ -60,17 +69,28 @@ class RemindersApi {
   final Duration timeout;
 
   Future<ReminderCreation> create(String phone, Reminder reminder) async {
-    final json = await _post(reminder.toCreateJson(phone));
+    final json = await _post(reminder.toApiJson(phone));
     return ReminderCreation(
       reminder: _reminderFrom(json),
-      saved: json['guardado'] == true,
-      repeated: json['repetido'] == true,
+      saved: json['saved'] == true,
+      duplicate: json['duplicate'] == true,
+    );
+  }
+
+  Future<ReminderUpdate> update(String phone, Reminder reminder) async {
+    final json = await _post({
+      ...reminder.toApiJson(phone, action: 'update'),
+      'version': reminder.version,
+    });
+    return ReminderUpdate(
+      reminder: _reminderFrom(json),
+      changed: json['changed'] == true,
     );
   }
 
   Future<List<Reminder>> list(String phone) async {
-    final json = await _post({'accion': 'listar', 'phone': phone});
-    final items = json['recordatorios'];
+    final json = await _post({'action': 'list', 'phone': phone});
+    final items = json['reminders'];
     if (items is! List) return const [];
     return items
         .whereType<Map<String, dynamic>>()
@@ -79,21 +99,21 @@ class RemindersApi {
   }
 
   Future<Reminder> pause(String phone, String uuid) =>
-      _change('pausar', phone, uuid);
+      _change('pause', phone, uuid);
 
   Future<Reminder> resume(String phone, String uuid) =>
-      _change('reanudar', phone, uuid);
+      _change('resume', phone, uuid);
 
   Future<Reminder> delete(String phone, String uuid) =>
-      _change('borrar', phone, uuid);
+      _change('delete', phone, uuid);
 
   Future<Reminder> _change(String action, String phone, String uuid) async {
-    final json = await _post({'accion': action, 'phone': phone, 'uuid': uuid});
+    final json = await _post({'action': action, 'phone': phone, 'uuid': uuid});
     return _reminderFrom(json);
   }
 
   Reminder _reminderFrom(Map<String, dynamic> json) {
-    final reminder = json['recordatorio'];
+    final reminder = json['reminder'];
     if (reminder is! Map<String, dynamic>) {
       throw const RemindersApiException(
           status: 200, error: 'respuesta_invalida');
@@ -122,13 +142,17 @@ class RemindersApi {
     }
     final decoded = _decode(response);
     if (response.statusCode != 200) {
-      final errors = decoded['errores'];
+      final errors = decoded['errors'];
+      final reminder = decoded['reminder'];
       throw RemindersApiException(
         status: response.statusCode,
         error: decoded['error']?.toString(),
         fields: errors is Map
             ? errors.map((key, value) => MapEntry('$key', '$value'))
             : const {},
+        reminder: reminder is Map<String, dynamic>
+            ? Reminder.fromJson(reminder)
+            : null,
       );
     }
     return decoded;
