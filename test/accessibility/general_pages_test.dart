@@ -10,6 +10,7 @@ import 'package:amaia/widgets/location_disclosure.dart';
 import 'package:amaia/widgets/text_size_card.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -110,6 +111,71 @@ void main() {
         debugDefaultTargetPlatformOverride = platform;
         await expectScreenAccessible(tester, () => const InfoPage());
         debugDefaultTargetPlatformOverride = null;
+      });
+    }
+
+    Future<List<Offset>> permissionButtons(WidgetTester tester, double scale,
+        {Size size = referenceScreen}) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      configureScreen(tester, scale: scale, size: size);
+      await tester.pumpWidget(const InfoPage());
+      await tester.pump();
+      final sms = find.widgetWithText(TextButton, 'SMS');
+      await tester.scrollUntilVisible(sms, 200,
+          scrollable: find.byType(Scrollable).first);
+      final centers = [
+        for (final label in ['Llamada', 'Geolocalización', 'SMS'])
+          tester.getCenter(find.widgetWithText(TextButton, label)),
+      ];
+      debugDefaultTargetPlatformOverride = null;
+      return centers;
+    }
+
+    testWidgets('TalkBack enfoca cada botón de la tarjeta por separado',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      configureScreen(tester, size: const Size(720, 1000));
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(const InfoPage());
+      await tester.pump();
+      await tester.scrollUntilVisible(
+          find.widgetWithText(TextButton, 'SMS'), 200,
+          scrollable: find.byType(Scrollable).first);
+      for (final label in ['Llamada', 'Geolocalización', 'SMS']) {
+        expect(
+          tester.getSemantics(find.widgetWithText(TextButton, label)),
+          matchesSemantics(
+            label: label,
+            isButton: true,
+            hasTapAction: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            isFocusable: true,
+            hasFocusAction: true,
+          ),
+        );
+      }
+      final text = tester.getSemantics(find.text('Permisos requeridos'));
+      expect(text.label, startsWith('Permisos requeridos'));
+      expect(text.label, isNot(contains('Geolocalización\nSMS')));
+      expect(text.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+      handle.dispose();
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('si caben, los botones van en una fila', (tester) async {
+      final centers = await permissionButtons(tester, 1.0,
+          size: const Size(720, 1000));
+      expect(centers.map((c) => c.dy).toSet(), hasLength(1));
+    });
+
+    for (final scale in [1.35, 1.5, 2.0]) {
+      testWidgets('si no caben en una fila van en vertical a escala $scale',
+          (tester) async {
+        final centers = await permissionButtons(tester, scale);
+        expect(centers[0].dy, lessThan(centers[1].dy));
+        expect(centers[1].dy, lessThan(centers[2].dy));
+        expect(centers.map((c) => c.dx.round()).toSet(), hasLength(1));
       });
     }
   });

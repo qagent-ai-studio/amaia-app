@@ -386,8 +386,9 @@ class _ReminderCard extends StatelessWidget {
                 ),
               ),
             ),
-            Wrap(
-              alignment: WrapAlignment.end,
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
               spacing: 4,
               children: [
                 if (synced && reminder.isPaused)

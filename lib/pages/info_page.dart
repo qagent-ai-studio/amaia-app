@@ -220,7 +220,8 @@ class _InfoState extends State<_Info> {
       subtitle: isAndroid
           ? 'Esta aplicación, requiere de los permisos de Llamada, SMS y Geolocalización. Si no los tiene autorizados, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar los permisos y autorizarlos'
           : 'Esta aplicación, requiere del permiso de Geolocalización. Si no lo tiene autorizado, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar el permiso y autorizarlo',
-      alignment: isAndroid ? WrapAlignment.spaceBetween : WrapAlignment.end,
+      alignment:
+          isAndroid ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
       actions: [
         if (isAndroid)
           _cardTextButton(
@@ -284,7 +285,7 @@ class _InfoState extends State<_Info> {
       title: 'Permisos requeridos',
       subtitle:
           'Esta aplicación, requiere de los permisos de Llamada, SMS y Geolocalización. Si no los tiene autorizados, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar los permisos y autorizarlos',
-      alignment: WrapAlignment.spaceBetween,
+      alignment: MainAxisAlignment.spaceBetween,
       actions: [
         _cardTextButton(
           label: 'Quitar optimización',
@@ -301,7 +302,7 @@ class _InfoState extends State<_Info> {
     required String title,
     required String subtitle,
     required List<Widget> actions,
-    WrapAlignment alignment = WrapAlignment.end,
+    MainAxisAlignment alignment = MainAxisAlignment.end,
     bool showIcon = true,
   }) {
     // Los textos (título + subtítulo) SIEMPRE se muestran.
@@ -309,16 +310,16 @@ class _InfoState extends State<_Info> {
     final showLeadingIcon =
         showIcon && MediaQuery.textScaleFactorOf(context) < 2.0;
 
-    return MergeSemantics(
-      child: Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.all(15),
-        elevation: 5,
-        color: color,
-        child: Column(
-          children: [
-            // ListTile SEMPRE visible con sus textos
-            ListTile(
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      margin: const EdgeInsets.all(15),
+      elevation: 5,
+      color: color,
+      child: Column(
+        children: [
+          // ListTile SEMPRE visible con sus textos
+          MergeSemantics(
+            child: ListTile(
               contentPadding: const EdgeInsets.fromLTRB(15, 10, 25, 0),
               title: Text(
                 title,
@@ -333,18 +334,22 @@ class _InfoState extends State<_Info> {
               leading:
                   showLeadingIcon ? Icon(icon, color: AppColors.onFill) : null,
             ),
-            // Botones: en fila horizontal (zoom normal) o columna (zoom 200%+)
-            SizedBox(
-              width: double.infinity,
-              child: MediaQuery.textScaleFactorOf(context) < 2.0
-                  ? Wrap(alignment: alignment, children: actions)
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: actions,
-                    ),
-            ),
-          ],
-        ),
+          ),
+          // Botones: en fila horizontal (zoom normal) o columna (zoom 200%+)
+          SizedBox(
+            width: double.infinity,
+            child: MediaQuery.textScaleFactorOf(context) < 2.0
+                ? OverflowBar(
+                    alignment: alignment,
+                    overflowAlignment: OverflowBarAlignment.center,
+                    children: actions,
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: actions,
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -353,14 +358,10 @@ class _InfoState extends State<_Info> {
     required String label,
     required VoidCallback onPressed,
   }) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: TextButton(
-        style: TextButton.styleFrom(foregroundColor: AppColors.onFill),
-        onPressed: onPressed,
-        child: Text(label),
-      ),
+    return TextButton(
+      style: TextButton.styleFrom(foregroundColor: AppColors.onFill),
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 }

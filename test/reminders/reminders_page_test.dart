@@ -269,4 +269,36 @@ void main() {
       );
     });
   });
+
+  group('acciones de la tarjeta', () {
+    Future<List<Offset>> actions(WidgetTester tester, double scale,
+        {double width = 384}) async {
+      configureScreen(tester, scale: scale, size: Size(width, 1400));
+      await tester.pumpWidget(remindersPage(FakeReminders(
+          [synced(appointment('a1', date: '2027-03-10', time: '09:00'))])));
+      await tester.pump();
+      return [
+        for (final label in [
+          RemindersPage.pauseLabel,
+          RemindersPage.editLabel,
+          RemindersPage.deleteLabel,
+        ])
+          tester.getCenter(find.text(label)),
+      ];
+    }
+
+    testWidgets('van en una fila si caben', (tester) async {
+      final centers = await actions(tester, 1.0, width: 720);
+      expect(centers.map((c) => c.dy).toSet(), hasLength(1));
+    });
+
+    for (final scale in [1.35, 2.0]) {
+      testWidgets('van en vertical si no caben, a escala $scale',
+          (tester) async {
+        final centers = await actions(tester, scale);
+        expect(centers[0].dy, lessThan(centers[1].dy));
+        expect(centers[1].dy, lessThan(centers[2].dy));
+      });
+    }
+  });
 }
