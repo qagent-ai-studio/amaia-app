@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:amaia/services/alive/alive_ble_state.dart';
 import 'package:amaia/widgets/location_disclosure.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -170,6 +171,7 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
       );
 
       await DeviceStorage.instance.saveDevice(savedDevice);
+      await recordBlePaired(event.mac);
     } on BleButtonException catch (e) {
       emit(BleButtonError(message: e.message));
     }
@@ -429,6 +431,7 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
     emit(const BleButtonScanning(savedDevices: []));
 
     await DeviceStorage.instance.deleteDevice(event.mac);
+    await clearBleState(event.mac);
 
     try {
       await _repo.removeDeviceFromBackgroundService(event.mac,

@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import com.mistatas.amaia.alive.AliveSender
+import com.mistatas.amaia.alive.AliveStore
 import com.moko.ble.lib.MokoConstants
 import com.moko.ble.lib.event.ConnectStatusEvent
 import com.moko.ble.lib.event.OrderTaskResponseEvent
@@ -380,6 +382,7 @@ class MkButtonChannel(
                     .remove("${mac}_password")
                     .remove("${mac}_batteryPercent")
                     .commit()
+                AliveStore.clear(context, mac)
             }
             MkButtonBackgroundService.foregroundMacs.remove(mac)
             MkButtonBackgroundService.removeDevice(context, mac, clearPrefs = clearConfig)
@@ -500,6 +503,9 @@ class MkButtonChannel(
             val connectedMac = eventMac ?: foregroundMac
             if (connectedMac != null) {
                 MkButtonBackgroundService.foregroundMacs.add(connectedMac)
+                if (AliveStore.onConnected(context, connectedMac)) {
+                    AliveSender.sendAsync(context, AliveSender.BLE_CONNECTED)
+                }
             }
             if (connectedMac != null && !deviceActionConfigs.containsKey(connectedMac)) {
                 val prefs = context.getSharedPreferences("mk_button_config", Context.MODE_PRIVATE)
@@ -557,7 +563,10 @@ class MkButtonChannel(
                 return
             }
             isDeviceConnected = false
-            foregroundMac?.let { MkButtonBackgroundService.foregroundMacs.remove(it) }
+            foregroundMac?.let {
+                MkButtonBackgroundService.foregroundMacs.remove(it)
+                if (it !in MkButtonBackgroundService.pendingRemovals) AliveStore.onDisconnected(context, it)
+            }
             foregroundMac = null
         }
 
@@ -600,12 +609,14 @@ class MkButtonChannel(
                                 foregroundMac?.let { mac ->
                                     context.getSharedPreferences("mk_button_config", Context.MODE_PRIVATE)
                                         .edit().putInt("${mac}_batteryPercent", percent).apply()
+                                    AliveStore.onBattery(context, mac, percent)
                                 }
                             }
                         }
                         0x62 -> {
                             if (value.size >= 5) {
                                 map["batteryPercent"] = value[4].toInt() and 0xFF
+                                foregroundMac?.let { mac -> AliveStore.onBattery(context, mac, value[4].toInt() and 0xFF) }
                                 android.util.Log.d("MkButton", "Battery percent: ${value[4].toInt() and 0xFF}%")
                             }
                         }
@@ -656,6 +667,7 @@ class MkButtonChannel(
         lastButtonPressAt = now
 
         val mac = foregroundMac
+        mac?.let { AliveStore.onClick(context, it) }
         var config = if (mac != null) deviceActionConfigs[mac] else null
 
         if (config == null && mac != null) {

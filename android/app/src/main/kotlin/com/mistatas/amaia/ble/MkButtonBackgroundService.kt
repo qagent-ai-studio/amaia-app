@@ -25,6 +25,8 @@ import com.moko.support.d.DMokoSupport
 import com.moko.support.d.entity.OrderCHAR
 import com.mistatas.amaia.MainActivity
 import com.mistatas.amaia.R
+import com.mistatas.amaia.alive.AliveSender
+import com.mistatas.amaia.alive.AliveStore
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -151,6 +153,9 @@ class MkButtonBackgroundService : Service() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
             val btState = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+            if (btState == BluetoothAdapter.STATE_ON || btState == BluetoothAdapter.STATE_OFF) {
+                AliveStore.onBluetooth(applicationContext, btState == BluetoothAdapter.STATE_ON)
+            }
             if (btState == BluetoothAdapter.STATE_ON) {
                 android.util.Log.d("MkButtonBgService", "Bluetooth ON — retrying all disconnected devices")
                 reconnectHandler.postDelayed({
@@ -230,7 +235,10 @@ class MkButtonBackgroundService : Service() {
                 val clearPrefs = intent.getBooleanExtra("clearPrefs", false)
                 android.util.Log.d("MkButtonBgService", "Removing device: $mac (clearPrefs=$clearPrefs)")
                 pendingReconnects.remove(mac)?.let { reconnectHandler.removeCallbacks(it) }
-                if (clearPrefs) clearDevicePrefs(mac)
+                if (clearPrefs) {
+                    clearDevicePrefs(mac)
+                    AliveStore.clear(applicationContext, mac)
+                }
                 foregroundMacs.remove(mac)
                 val state = deviceStates[mac]
                 if (state == null) {
@@ -378,6 +386,9 @@ class MkButtonBackgroundService : Service() {
                 state.isConnected = true
                 state.reconnectAttempts = 0
                 android.util.Log.d("MkButtonBgService", "Connected: ${state.config.deviceName} ($mac)")
+                if (AliveStore.onConnected(applicationContext, mac)) {
+                    AliveSender.sendAsync(applicationContext, AliveSender.BLE_CONNECTED)
+                }
 
                 val handler = android.os.Handler(android.os.Looper.getMainLooper())
                 state.support.writePasswordDirectly(byteArrayOf(0xEA.toByte(), 0x00, 0x23, 0x00))
@@ -427,6 +438,8 @@ class MkButtonBackgroundService : Service() {
                     return
                 }
 
+                AliveStore.onDisconnected(applicationContext, mac)
+
                 val connectedCount = deviceStates.count { it.value.isConnected }
                 updateNotification(if (connectedCount > 0) "$connectedCount dispositivo(s) conectado(s)" else "Reconectando...")
 
@@ -469,6 +482,7 @@ class MkButtonBackgroundService : Service() {
                         return
                     }
                     state.lastButtonPressAt = now
+                    AliveStore.onClick(applicationContext, mac)
                     android.util.Log.d("MkButtonBgService", "Click from ${state.config.deviceName} ($mac): $clickType")
                     if (clickType == state.config.clickTypeToOpen && state.config.clickTypeToOpen != "disabled") {
                         executeButtonAction(state.config)

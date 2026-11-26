@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0F2026D9DE5D19C33976C84A /* AliveSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 052429A6C518B8D68C9BFE32 /* AliveSender.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		149AA466DDCB3C78D5577282 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 20C8B2A61ED43181D0697461 /* Pods_Runner.framework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
@@ -22,6 +23,7 @@
 		A7B17D482F9975B100CD197F /* MkButtoniOSService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B17D462F9975B100CD197F /* MkButtoniOSService.swift */; };
 		A7B17D492F9975B100CD197F /* MkButtoniOSChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B17D452F9975B100CD197F /* MkButtoniOSChannel.swift */; };
 		A7B17D4A2F9975B100CD197F /* MkButtoniOSService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B17D462F9975B100CD197F /* MkButtoniOSService.swift */; };
+		DBDF2960725A7BEA3F473FBE /* AliveSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 052429A6C518B8D68C9BFE32 /* AliveSender.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +50,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		052429A6C518B8D68C9BFE32 /* AliveSender.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AliveSender.swift; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		20C8B2A61ED43181D0697461 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -175,6 +178,7 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				052429A6C518B8D68C9BFE32 /* AliveSender.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -393,6 +397,7 @@
 				A7B17D492F9975B100CD197F /* MkButtoniOSChannel.swift in Sources */,
 				A7B17D4A2F9975B100CD197F /* MkButtoniOSService.swift in Sources */,
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				DBDF2960725A7BEA3F473FBE /* AliveSender.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -404,6 +409,7 @@
 				A7B17D472F9975B100CD197F /* MkButtoniOSChannel.swift in Sources */,
 				A7B17D482F9975B100CD197F /* MkButtoniOSService.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
+				0F2026D9DE5D19C33976C84A /* AliveSender.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

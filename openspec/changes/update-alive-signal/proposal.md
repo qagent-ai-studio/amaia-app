@@ -7,9 +7,9 @@ El Requerimiento 6 del cliente pide alarmas técnicas cuando la app deja de func
 ## What Changes
 
 - Enviar la señal de vida a diario, con una frecuencia de 8 o 12 horas por confirmar con el cliente, en lugar de solo lunes, miércoles y viernes.
-- Ampliar el contenido de la señal con el estado de los permisos de SMS, llamada, ubicación, notificaciones y Bluetooth, el estado del botón BLE (vinculado, conectado, última conexión y batería), la plataforma, la versión de la app y el disparador que la originó.
+- Ampliar el contenido de la señal según el contrato acordado (`schema_version: 1`): el FID de push, los datos de la app (plataforma, versión del sistema, versión y compilación), los permisos de SMS, llamada, ubicación, ubicación en segundo plano, notificaciones y Bluetooth, el estado del botón BLE (vinculado, MAC, Bluetooth encendido, conectado, última conexión, batería y último clic) y el tipo de envío (`trigger`).
 - Informar cada dato con la hora en que se registró, porque la señal en segundo plano informa el último estado conocido y no un estado en vivo.
-- Enviar la señal desde varios disparadores: la tarea periódica, la apertura de la app, los eventos BLE de los servicios nativos de Android e iOS y la llegada de una push, con un límite de frecuencia.
+- Enviar la señal en cuatro casos: `periodic`, desde la tarea periódica según el intervalo; `immediate`, al instalar la app (al validar el teléfono) y cada vez que se abre; `ble_disconnected`, cuando el botón lleva 2 minutos desconectado; y `ble_connected`, cuando se reconecta después de esa desconexión.
 - Guardar el estado del botón BLE desde los servicios nativos en un lugar que la tarea en segundo plano pueda leer, y usar una sola fuente para la batería.
 - Mantener el campo `battery_device` mientras Amaia web lo use, y conservar la desactivación remota: una respuesta con `status: '0'` sigue llevando a `ClosePage`.
 - Entregar a Amaia web la documentación del contrato de la señal.
@@ -18,7 +18,7 @@ El Requerimiento 6 del cliente pide alarmas técnicas cuando la app deja de func
 
 - Decidir qué estado es una alarma. Los umbrales y las alarmas los define y evalúa Amaia web.
 - Un ping desde el servidor para verificar que la app responde.
-- Garantizar la señal en iOS cuando el beneficiario no tiene botón BLE y cerró la app deslizándola. Es un límite de iOS: en ese caso la señal solo llega cuando el usuario abre la app o recibe una push.
+- Garantizar la señal en iOS cuando el beneficiario no tiene botón BLE y cerró la app deslizándola. Es un límite de iOS: en ese caso la señal solo llega cuando el usuario abre la app.
 - La autenticación de la señal, que sigue identificándose por número de teléfono.
 
 ## Capabilities
@@ -33,8 +33,8 @@ Ninguna.
 
 ## Impact
 
-- **Código:** `lib/workmanagers/callback_dispatcher.dart` y el registro de la tarea en `lib/main.dart`; un servicio compartido que arma y envía la señal con el límite de frecuencia; `MkButtonBackgroundService.kt` en Android y `MkButtoniOSService.swift` en iOS para guardar el estado del botón y enviar la señal en sus eventos.
+- **Código:** `lib/workmanagers/callback_dispatcher.dart`, `lib/main.dart` y la validación del teléfono; un servicio en Dart que arma y envía la señal; `MkButtonBackgroundService.kt` en Android y `MkButtoniOSService.swift` en iOS, para guardar el estado del botón y enviar los avisos de desconexión y reconexión.
 - **API de Amaia web:** el endpoint `URL_CHECK_ALIVE` recibe campos nuevos y mantiene los actuales y la respuesta `status`. Amaia web implementa los umbrales y las alarmas a partir de la documentación de este cambio.
-- **Dependencias:** no se agregan. Los permisos se leen con `permission_handler`, ya incluido.
-- **Relación con otros cambios:** el disparador por push en iOS usa la Notification Service Extension de `add-push-notifications`. El resto no depende de ese cambio y puede entregarse antes.
+- **Dependencias:** no se agregan paquetes nuevos. Los permisos se leen con `permission_handler`, ya incluido, y `package_info_plus` y `device_info_plus`, que hoy son transitivas, pasan a ser directas para leer la versión de la app y del sistema.
+- **Relación con otros cambios:** usa el FID que registra `add-push-notifications`. Si ese cambio no está publicado, `fid` va en `null`.
 - **Cotización:** confirmar con el cliente la frecuencia de 8 o 12 horas.

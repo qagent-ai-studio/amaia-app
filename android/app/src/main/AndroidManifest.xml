@@ -77,6 +77,9 @@
             android:enabled="true"
             android:exported="false"
             tools:replace="android:enabled" />
+        <receiver
+            android:name=".alive.AliveAlarmReceiver"
+            android:exported="false" />
         <!-- Servicio BLE en foreground para MK Button -->
         <service
             android:name=".ble.MkButtonBackgroundService"

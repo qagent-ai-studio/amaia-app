@@ -27,6 +27,7 @@ class MkButtoniOSService: NSObject {
     }
 
     private var deviceConfig: DeviceConfig?
+    private var connectingMac: String?
     private var scannedPeripherals: [String: CBPeripheral] = [:]
     private var peripheralUUIDToMac: [String: String] = [:]
     private var isInitialized = false
@@ -54,6 +55,12 @@ class MkButtoniOSService: NSObject {
             self,
             selector: #selector(onLongConnectionModeData(_:)),
             name: NSNotification.Name("mk_bxd_receiveLongConnectionModeDataNotification"),
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onCentralStateChanged(_:)),
+            name: .mk_bxd_centralManagerStateChanged,
             object: nil
         )
     }
@@ -121,6 +128,7 @@ class MkButtoniOSService: NSObject {
             return
         }
         NSLog("[MK] connectForeground: starting connection mac=\(mac)")
+        connectingMac = mac
         isConnecting = true
         MKBXDCentralManager.shared().connectPeripheral(
             peripheral,
@@ -135,6 +143,7 @@ class MkButtoniOSService: NSObject {
                     NSLog("[MK] connectForeground sucBlock: main async running")
                     strongSelf.isConnecting = false
                     strongSelf.isConnected = true
+                    strongSelf.aliveConnected(mac: mac)
                     strongSelf.channelDelegate?.onConnectionStatus(connected: true)
                     strongSelf.enableNotificationsAfterDelay()
                 }
@@ -171,8 +180,9 @@ class MkButtoniOSService: NSObject {
                     return
                 }
                 NSLog("[MK] readBattery percent: \(percent)")
-                if let mac = self?.deviceConfig?.mac {
+                if let mac = self?.deviceConfig?.mac ?? self?.connectingMac {
                     UserDefaults.standard.set(percent, forKey: "\(mac)_batteryPercent")
+                    AliveStore.onBattery(mac: mac, percent: percent)
                 }
                 DispatchQueue.main.async { [weak self] in
                     self?.channelDelegate?.onTaskResult(data: ["type": "battery", "batteryPercent": percent])
@@ -255,6 +265,8 @@ class MkButtoniOSService: NSObject {
     func removeDevice(mac: String, clearConfig: Bool) {
         stopBackgroundService()
         guard clearConfig else { return }
+        AliveStore.clear(mac: mac)
+        AliveSender.cancelDisconnectCheck()
         let d = UserDefaults.standard
         for suffix in ["_password", "_clickType", "_buttonAction", "_deviceName", "_batteryPercent"] {
             d.removeObject(forKey: "\(mac)\(suffix)")
@@ -365,6 +377,7 @@ class MkButtoniOSService: NSObject {
         }
         lastClickTime = now
 
+        AliveStore.onClick(mac: config.mac)
         savePressLog(config: config)
         channelDelegate?.onButtonPress(pressType: pressType)
 
@@ -439,8 +452,10 @@ class MkButtoniOSService: NSObject {
     @objc private func onConnectStatusChanged(_ notification: Notification) {
         let connected = MKBXDCentralManager.shared().peripheral() != nil
         NSLog("[MK] onConnectStatusChanged: connected=\(connected) isConnected=\(isConnected) isInitialized=\(isInitialized)")
+        AliveSender.sendPendingDisconnect(bluetoothEnabled: bluetoothEnabled())
         if connected && !isConnected {
             isConnected = true
+            if let mac = deviceConfig?.mac ?? connectingMac { aliveConnected(mac: mac) }
             reconnectAttempts = 0
             reconnectWorkItem?.cancel()
             reconnectWorkItem = nil
@@ -454,6 +469,9 @@ class MkButtoniOSService: NSObject {
             isConnected = false
             isConnecting = false
             lastAdvTriggerCount = ""
+            if let mac = deviceConfig?.mac ?? connectingMac, AliveStore.onDisconnected(mac: mac) {
+                AliveSender.scheduleDisconnectCheck { [weak self] in self?.bluetoothEnabled() }
+            }
             NSLog("[MK] onConnectStatusChanged: disconnect detected, isInitialized stays=\(isInitialized), scheduling dart notify in 2s")
             MKBXDCentralManager.shared().stopScan()
             if isBackgroundMode {
@@ -470,6 +488,23 @@ class MkButtoniOSService: NSObject {
             }
             disconnectNotifyWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: work)
+        }
+    }
+
+    @objc private func onCentralStateChanged(_ notification: Notification) {
+        guard let enabled = bluetoothEnabled() else { return }
+        AliveStore.onBluetooth(enabled: enabled)
+        AliveSender.sendPendingDisconnect(bluetoothEnabled: enabled)
+    }
+
+    private func bluetoothEnabled() -> Bool? {
+        MKBXDCentralManager.shared().centralStatus() == .enable
+    }
+
+    private func aliveConnected(mac: String) {
+        AliveSender.cancelDisconnectCheck()
+        if AliveStore.onConnected(mac: mac) {
+            AliveSender.send(AliveSender.bleConnected, bluetoothEnabled: bluetoothEnabled())
         }
     }
 
@@ -582,6 +617,7 @@ extension MkButtoniOSService: mk_bxd_stateRestorationDelegate {
 
     @objc func mk_bxd_didRestoreState(withPeripherals peripherals: [CBPeripheral]) {
         NSLog("[MK] didRestoreState: \(peripherals.count) peripherals")
+        AliveSender.sendPendingDisconnect(bluetoothEnabled: nil)
 
         if deviceConfig == nil {
             reloadActiveConfigFromDefaults()
@@ -620,6 +656,7 @@ extension MkButtoniOSService: mk_bxd_stateRestorationDelegate {
                     self.isConnecting = false
                     self.isConnected = true
                     self.reconnectAttempts = 0
+                    self.aliveConnected(mac: config.mac)
                     self.enableNotificationsAfterDelay()
                 }
             },

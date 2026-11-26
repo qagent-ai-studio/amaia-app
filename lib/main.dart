@@ -5,6 +5,7 @@ import 'package:amaia/models/information.dart';
 import 'package:amaia/pages/check_step_phone_page.dart';
 import 'package:amaia/pages/close_page.dart';
 import 'package:amaia/pages/home_page.dart';
+import 'package:amaia/services/alive/alive_bootstrap.dart';
 import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/reminders/reminders_bootstrap.dart';
 import 'package:amaia/theme/app_localizations.dart';
@@ -39,6 +40,7 @@ Future main() async {
     }
   }
 
+  unawaited(startAlive());
   final push = await createPushService();
   unawaited(startPushService(push));
   unawaited(syncReminders(createRemindersRepository()));
@@ -71,6 +73,9 @@ Future main() async {
 
 Future checkAlive() async{
   final DatabaseHelper dbHelper = DatabaseHelper();
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload();
+  await applyNativeAliveDisable(prefs, dbHelper);
   final List<Map<String, dynamic>> alive = await dbHelper.getItems();
 
   if (alive.isNotEmpty) {

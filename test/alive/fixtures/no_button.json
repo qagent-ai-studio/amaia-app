@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "phone": "+56912345678",
+  "fid": "dGhpcyBpcyBhIEZJRA",
+  "battery_device": 0,
+  "sent_at": "2026-11-19T14:30:00-03:00",
+  "trigger": "immediate",
+  "app": {
+    "platform": "android",
+    "os_version": "16",
+    "app_version": "2.2.0",
+    "build_number": "9"
+  },
+  "permissions": {
+    "recorded_at": "2026-11-19T14:30:00-03:00",
+    "sms": "granted",
+    "phone": "granted",
+    "location": "granted",
+    "location_background": "granted",
+    "notifications": "granted",
+    "bluetooth": "granted"
+  },
+  "ble": {
+    "paired": false,
+    "mac": null,
+    "bluetooth_enabled": true,
+    "connected": null,
+    "connected_recorded_at": null,
+    "last_connected_at": null,
+    "battery": null,
+    "battery_recorded_at": null,
+    "last_click_at": null
+  }
+}
