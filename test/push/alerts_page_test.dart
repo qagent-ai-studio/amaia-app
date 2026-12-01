@@ -21,11 +21,11 @@ Widget shell(FakeInbox inbox) => themed(HomeShell(
       pages: [
         const Center(child: Text('Contenido')),
         const SizedBox.shrink(),
-        const SizedBox.shrink(),
         AlertsPage(
           inbox: inbox,
           reminders: const Center(child: Text(_remindersContent)),
         ),
+        const SizedBox.shrink(),
       ],
     ));
 
@@ -33,7 +33,7 @@ void main() {
   setUpAll(loadTestEnv);
 
   group('AlertsPage', () {
-    testWidgets('abre en Mis recordatorios', (tester) async {
+    testWidgets('abre en Notificaciones', (tester) async {
       configureScreen(tester);
       await tester.pumpWidget(alertsPage(FakeInbox(items: [item('1')])));
       await tester.pump();
@@ -41,20 +41,30 @@ void main() {
       expect(find.text(AlertsPage.title), findsOneWidget);
       expect(find.text(AlertsPage.remindersTab), findsOneWidget);
       expect(find.text(AlertsPage.notificationsTab), findsOneWidget);
-      expect(find.text(_remindersContent), findsOneWidget);
-      expect(find.text('Recordatorio 1'), findsNothing);
+      expect(find.text('Recordatorio 1'), findsOneWidget);
+      expect(find.byTooltip(InboxPage.refreshLabel), findsOneWidget);
+      expect(find.text(_remindersContent), findsNothing);
     });
 
-    testWidgets('la pestaña Notificaciones muestra la bandeja', (tester) async {
+    testWidgets('Notificaciones va antes que Mis recordatorios',
+        (tester) async {
+      configureScreen(tester);
+      await tester.pumpWidget(alertsPage(FakeInbox()));
+      await tester.pump();
+      expect(tester.getCenter(find.text(AlertsPage.notificationsTab)).dx,
+          lessThan(tester.getCenter(find.text(AlertsPage.remindersTab)).dx));
+    });
+
+    testWidgets('la pestaña Mis recordatorios muestra la lista',
+        (tester) async {
       configureScreen(tester);
       await tester.pumpWidget(alertsPage(FakeInbox(items: [item('1')])));
       await tester.pump();
 
-      await tester.tap(find.text(AlertsPage.notificationsTab));
+      await tester.tap(find.text(AlertsPage.remindersTab));
       await tester.pumpAndSettle();
 
-      expect(find.text('Recordatorio 1'), findsOneWidget);
-      expect(find.byTooltip(InboxPage.refreshLabel), findsOneWidget);
+      expect(find.text(_remindersContent), findsOneWidget);
     });
 
     testWidgets('la pestaña Notificaciones muestra las no leidas',
@@ -76,6 +86,8 @@ void main() {
       final inbox = FakeInbox(items: [item('1')]);
       await tester.pumpWidget(alertsPage(inbox));
       await tester.pump();
+      await tester.tap(find.text(AlertsPage.remindersTab));
+      await tester.pumpAndSettle();
       expect(find.text(_remindersContent), findsOneWidget);
 
       inbox.opened.value = '1';
@@ -90,12 +102,12 @@ void main() {
           tester, () => alertsPage(FakeInbox()..unread.value = 2));
     });
 
-    testWidgets('la pestaña Notificaciones a escala', (tester) async {
+    testWidgets('la pestaña Mis recordatorios a escala', (tester) async {
       await expectScreenAccessible(
         tester,
         () => alertsPage(FakeInbox(items: [item('1')])..unread.value = 12),
         prepare: (tester) async {
-          await tester.tap(find.text(AlertsPage.notificationsTab));
+          await tester.tap(find.text(AlertsPage.remindersTab));
           await tester.pumpAndSettle();
         },
       );
@@ -105,12 +117,12 @@ void main() {
         (tester) async {
       configureScreen(tester);
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(alertsPage(FakeInbox()));
+      await tester.pumpWidget(alertsPage(FakeInbox(items: [item('1')])));
       await tester.pump();
       final order = readingOrder(tester);
       final title = indexOfLabel(order, AlertsPage.title);
-      final tab = indexOfLabel(order, AlertsPage.remindersTab);
-      final content = indexOfLabel(order, _remindersContent);
+      final tab = indexOfLabel(order, AlertsPage.notificationsTab);
+      final content = indexOfLabel(order, 'Recordatorio 1');
       expect(title, isNonNegative);
       expect(tab, greaterThan(title));
       expect(content, greaterThan(tab));
@@ -142,15 +154,16 @@ void main() {
       expect(find.text(_remindersContent), findsNothing);
     });
 
-    testWidgets('elegir Alertas abre Mis recordatorios', (tester) async {
+    testWidgets('elegir Alertas abre Notificaciones', (tester) async {
       configureScreen(tester);
-      await tester.pumpWidget(shell(FakeInbox()));
+      await tester.pumpWidget(shell(FakeInbox(items: [item('1')])));
       await tester.pump();
 
       await tester.tap(find.text(AlertsPage.title));
       await tester.pumpAndSettle();
 
-      expect(find.text(_remindersContent), findsOneWidget);
+      expect(find.text('Recordatorio 1'), findsOneWidget);
+      expect(find.text(_remindersContent), findsNothing);
     });
   });
 }

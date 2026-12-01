@@ -74,6 +74,13 @@ class AlivePayloadTest {
     }
 
     @Test
+    fun addsChileanPrefix() {
+        assertEquals("+56987495746", AlivePayload.amaiaPhone("987495746"))
+        assertEquals("+56987495746", AlivePayload.amaiaPhone("56987495746"))
+        assertEquals("+56987495746", AlivePayload.amaiaPhone("+56 9 8749 5746"))
+    }
+
+    @Test
     fun escapesStrings() {
         assertEquals("\"a\\\"b\\\\c\\n\"", AlivePayload.json("a\"b\\c\n"))
     }

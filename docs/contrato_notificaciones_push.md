@@ -11,7 +11,7 @@ Documento para el equipo de Amaia web. Describe los endpoints que la app llama y
   |<------------------------------------------------- notificacion ---------|
   |-- POST status {id, delivered} ------>| (al llegar al dispositivo)        |
   |-- POST status {id, read} ----------->| (al tocar o abrir en la bandeja)  |
-  |-- GET notifications?phone= --------->| lista de la bandeja               |
+  |-- POST notifications {phone, read} ->| lista de la bandeja               |
 ```
 
 - La app **nunca envía** notificaciones. Amaia web las envía con la Admin SDK o con la API FCM HTTP v1, usando la cuenta de servicio del proyecto de Firebase de Mistatas.
@@ -21,21 +21,25 @@ Documento para el equipo de Amaia web. Describe los endpoints que la app llama y
 
 Las URLs se configuran en `.env`:
 
-| Variable | Endpoint |
-|---|---|
-| `URL_PUSH_TOKEN` | Registro del dispositivo |
-| `URL_PUSH_STATUS` | Estados entregado y leído |
-| `URL_NOTIFICATIONS` | Bandeja |
+| Variable | Endpoint | URL en AMAIA |
+|---|---|---|
+| `URL_PUSH_TOKEN` | Registro del dispositivo | Por confirmar (ver sección 4) |
+| `URL_PUSH_STATUS` | Estados entregado y leído | `https://www.mistatas.cl/api/push-estado.php` |
+| `URL_NOTIFICATIONS` | Bandeja | `https://www.mistatas.cl/api/notifications.php` |
 
-Todas las solicitudes usan `Content-Type: application/json` y codificación UTF-8. La app considera exitosa cualquier respuesta `2xx` y no lee el cuerpo de las respuestas de `POST`.
+Todas las solicitudes son `POST` con `Content-Type: application/json` y codificación UTF-8. Se usa el dominio con `www`: sin él, el servidor responde con una redirección 301 y el `POST` se pierde. La app considera exitosa cualquier respuesta `2xx` y no lee el cuerpo de las respuestas de registro y estados.
 
 ## 3. Identificación
 
 La app identifica al beneficiario **solo con su número de teléfono**, igual que `URL_CHECK_PHONE` y `URL_CHECK_ALIVE`. No envía credenciales.
 
+El teléfono viaja siempre en formato internacional, `+56912345678`, igual que en la señal de vida y en la API de recordatorios. La app lo guarda con 9 dígitos y agrega el `+56` al enviarlo a AMAIA.
+
 **Riesgo aceptado:** quien conozca el teléfono de un beneficiario puede registrar su propio dispositivo, leer su bandeja y marcar recordatorios como leídos, lo que detendría su repetición. Se recomienda que Amaia web registre en la trazabilidad cada cambio de `fid` de un teléfono, para que un caso así quede visible.
 
 ## 4. Registro del dispositivo
+
+> **Por confirmar con AMAIA.** El contrato vigente de AMAIA no incluye un endpoint de registro. Hoy AMAIA recibe el FID en el campo `fid` de la señal de vida (`docs/contrato_senal_vida.md`). Esta sección describe lo que la app envía si `URL_PUSH_TOKEN` apunta a un endpoint que exista.
 
 `POST URL_PUSH_TOKEN`
 
@@ -88,7 +92,19 @@ Comportamiento esperado:
 
 ## 6. Bandeja
 
-`GET URL_NOTIFICATIONS?phone=%2B56912345678`
+`POST URL_NOTIFICATIONS`
+
+```json
+{ "phone": "+56912345678", "read": false, "limit": 30 }
+```
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `phone` | string | Teléfono del beneficiario. Es el único obligatorio |
+| `read` | boolean | `false` trae solo las no leídas y `true` solo las leídas. Sin este campo llegan todas |
+| `limit` | number | De 1 a 100. Trae las más recientes, después de aplicar `read` |
+
+La app hace dos consultas, una con `"read": false` y otra con `"read": true`, cada una con `"limit": 30`, y muestra la bandeja en dos secciones: «No leídas» arriba y «Leídas» abajo. Usa `POST` y no `GET`, para que el teléfono no quede en la URL ni en los registros de acceso.
 
 Respuesta `200`:
 
@@ -117,6 +133,9 @@ Respuesta `200`:
 | `type` | string | Opcional. `reminder` para recordatorios (la app muestra un ícono de calendario) o `info` para el resto (ícono de información). Si se omite o trae otro valor, la app lo trata como `info` |
 
 - La app ordena por `sent_at` descendente, así que el orden de la respuesta no importa.
+- AMAIA entrega los avisos de los últimos 30 días, con un máximo de 100. Un recordatorio reenviado aparece una sola vez.
+- Un teléfono que no es de un beneficiario activo recibe `200` con la lista vacía.
+- Errores: `400` `invalid_phone`, `invalid_read` o `invalid_limit`; `405` `method_not_allowed`; `413` `body_too_large`; `500` `internal_error`.
 - La app guarda la última respuesta y la muestra sin conexión. Si Amaia web elimina avisos antiguos, desaparecen de la bandeja en la siguiente carga.
 
 ## 7. Mensaje FCM

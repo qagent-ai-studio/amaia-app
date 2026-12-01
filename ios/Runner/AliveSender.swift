@@ -212,6 +212,14 @@ enum AliveSender {
         ]
     }
 
+    static func amaiaPhone(_ phone: String) -> String {
+        let trimmed = phone.trimmingCharacters(in: .whitespaces)
+        let digits = trimmed.filter(\.isNumber)
+        if trimmed.hasPrefix("+") { return "+" + digits }
+        if digits.count == 11 && digits.hasPrefix("56") { return "+" + digits }
+        return "+56" + digits
+    }
+
     static func format(_ millis: Int64, _ timeZone: TimeZone) -> String {
         let date = Date(timeIntervalSince1970: Double(millis) / 1000)
         let formatter = DateFormatter()
@@ -231,7 +239,7 @@ enum AliveSender {
         else { return completion(false) }
         let now = AliveStore.nowMillis()
         let body = payload(
-            phone: phone,
+            phone: amaiaPhone(phone),
             fid: d.string(forKey: AliveStore.fid),
             trigger: trigger,
             app: appInfo(),

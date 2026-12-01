@@ -14,8 +14,8 @@ class AlertsPage extends StatefulWidget {
   static const String title = 'Alertas';
   static const String remindersTab = 'Mis recordatorios';
   static const String notificationsTab = InboxPage.title;
-  static const int remindersIndex = 0;
-  static const int notificationsIndex = 1;
+  static const int notificationsIndex = 0;
+  static const int remindersIndex = 1;
 
   final InboxSource inbox;
   final Widget reminders;
@@ -29,9 +29,7 @@ class _AlertsPageState extends State<AlertsPage>
   late final TabController _tabs = TabController(
     length: 2,
     vsync: this,
-    initialIndex: widget.inbox.openedNotification.value == null
-        ? AlertsPage.remindersIndex
-        : AlertsPage.notificationsIndex,
+    initialIndex: AlertsPage.notificationsIndex,
   );
 
   @override
@@ -75,16 +73,16 @@ class _AlertsPageState extends State<AlertsPage>
               unselectedLabelStyle: AppTextStyles.body,
               dividerColor: AppColors.divider,
               tabs: [
-                const Tab(text: AlertsPage.remindersTab),
                 Tab(child: _notificationsLabel()),
+                const Tab(text: AlertsPage.remindersTab),
               ],
             ),
             Expanded(
               child: TabBarView(
                 controller: _tabs,
                 children: [
-                  widget.reminders,
                   InboxPage(source: widget.inbox, embedded: true),
+                  widget.reminders,
                 ],
               ),
             ),

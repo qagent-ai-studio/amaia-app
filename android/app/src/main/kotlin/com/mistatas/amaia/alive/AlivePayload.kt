@@ -85,6 +85,16 @@ object AlivePayload {
         return json(body)
     }
 
+    fun amaiaPhone(phone: String): String {
+        val trimmed = phone.trim()
+        val digits = trimmed.filter { it.isDigit() }
+        return when {
+            trimmed.startsWith("+") -> "+$digits"
+            digits.length == 11 && digits.startsWith("56") -> "+$digits"
+            else -> "+56$digits"
+        }
+    }
+
     fun format(millis: Long, timeZone: TimeZone): String {
         val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
         formatter.timeZone = timeZone

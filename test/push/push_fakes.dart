@@ -111,8 +111,13 @@ class FakeServer {
           if (!online) throw http.ClientException('sin conexion');
           requests.add(request);
           if (request.url.path == '/notifications') {
+            final query = jsonDecode(request.body) as Map<String, dynamic>;
+            final filtered = notifications
+                .where((n) => n['read'] == query['read'])
+                .take(query['limit'] as int)
+                .toList();
             return http.Response.bytes(
-                utf8.encode(jsonEncode({'notifications': notifications})), 200);
+                utf8.encode(jsonEncode({'notifications': filtered})), 200);
           }
           return http.Response('', 200);
         }),

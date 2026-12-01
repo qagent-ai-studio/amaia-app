@@ -8,6 +8,7 @@ import 'package:amaia/services/push/push_preferences.dart';
 import 'package:amaia/services/push/push_presenter.dart';
 import 'package:amaia/services/push/push_store.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:logger/logger.dart';
 
 class InboxResult {
@@ -106,6 +107,7 @@ class PushService implements InboxSource {
     await registerDevice();
     await _registerWithFirebase();
     await flushPendingReads();
+    await refreshUnreadCount();
   }
 
   void dispose() {
@@ -157,6 +159,21 @@ class PushService implements InboxSource {
     }
     if (!_isIOS) await _report(message.id, PushStatus.delivered);
     _inboxVersion.value++;
+    await refreshUnreadCount();
+  }
+
+  Future<void> refreshUnreadCount() async {
+    final phone = await _preferences.phone();
+    if (phone == null) return;
+    try {
+      final pending = (await _store.pendingReads()).toSet();
+      final unread = await _api.fetchNotifications(phone, read: false);
+      _unreadCount.value =
+          unread.where((item) => !pending.contains(item.id)).length;
+    } catch (error) {
+      _logger.w('No se pudo actualizar la cantidad de no leídas: $error');
+      await _refreshUnreadFromStore();
+    }
   }
 
   Future<void> openNotification(String id) async {
@@ -193,8 +210,11 @@ class PushService implements InboxSource {
     final pending = (await _store.pendingReads()).toSet();
     if (phone != null) {
       try {
-        final remote = await _api.fetchNotifications(phone);
-        final items = remote
+        final remote = await Future.wait([
+          _api.fetchNotifications(phone, read: false),
+          _api.fetchNotifications(phone, read: true),
+        ]);
+        final items = [...remote[0], ...remote[1]]
             .map((item) =>
                 pending.contains(item.id) ? item.copyWith(read: true) : item)
             .toList()
@@ -283,5 +303,16 @@ Future<bool> reportDeliveredInBackground({
     return true;
   } catch (_) {
     return false;
+  }
+}
+
+class PushForegroundRefresh with WidgetsBindingObserver {
+  PushForegroundRefresh(this._service);
+
+  final PushService? Function() _service;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _service()?.refreshUnreadCount();
   }
 }

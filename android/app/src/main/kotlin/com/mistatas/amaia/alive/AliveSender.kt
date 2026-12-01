@@ -47,7 +47,7 @@ object AliveSender {
         val now = System.currentTimeMillis()
         return try {
             val body = AlivePayload.build(
-                phone = phone,
+                phone = AlivePayload.amaiaPhone(phone),
                 fid = prefs.getString(AliveStore.FID, null),
                 trigger = trigger,
                 app = app(context),

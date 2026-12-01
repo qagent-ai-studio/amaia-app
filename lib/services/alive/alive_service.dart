@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:amaia/models/alive.dart';
+import 'package:amaia/services/amaia_phone.dart';
 import 'package:amaia/services/alive/alive_keys.dart';
 import 'package:amaia/services/alive/alive_payload.dart';
 import 'package:http/http.dart' as http;
@@ -53,10 +54,11 @@ class AliveService {
 
   Future<AliveResult> send(AliveTrigger trigger) async {
     final prefs = await _preferences();
-    final phone = prefs.getString(AliveKeys.phone);
-    if (phone == null || phone.isEmpty) {
+    final stored = prefs.getString(AliveKeys.phone);
+    if (stored == null || stored.isEmpty) {
       return const AliveResult(AliveOutcome.skipped);
     }
+    final phone = amaiaPhone(stored);
     final now = _clock.now();
     if (trigger == AliveTrigger.periodic && !_due(prefs, now)) {
       return const AliveResult(AliveOutcome.skipped);

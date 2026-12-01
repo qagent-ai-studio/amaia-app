@@ -30,6 +30,8 @@ class PushApi {
         notificationsUrl: dotenv.env['URL_NOTIFICATIONS'] ?? '',
       );
 
+  static const int inboxLimit = 30;
+
   static const Map<String, String> _jsonHeaders = {
     'Content-Type': 'application/json',
   };
@@ -63,10 +65,17 @@ class PushApi {
     });
   }
 
-  Future<List<PushNotificationItem>> fetchNotifications(String phone) async {
-    final uri =
-        _parse(notificationsUrl).replace(queryParameters: {'phone': phone});
-    final response = await _client.get(uri, headers: _jsonHeaders);
+  Future<List<PushNotificationItem>> fetchNotifications(
+    String phone, {
+    required bool read,
+    int limit = inboxLimit,
+  }) async {
+    final response = await _client.post(
+      _parse(notificationsUrl),
+      headers: _jsonHeaders,
+      body: jsonEncode({'phone': phone, 'read': read, 'limit': limit}),
+      encoding: utf8,
+    );
     _check(response);
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     final list = decoded is Map<String, dynamic>

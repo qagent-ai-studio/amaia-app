@@ -35,7 +35,7 @@ class HomePage extends StatelessWidget {
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, this.pages, this.inbox, this.reminders});
 
-  static const int alertsIndex = 3;
+  static const int alertsIndex = 2;
 
   final List<Widget>? pages;
   final InboxSource? inbox;
@@ -73,7 +73,6 @@ class _HomeShellState extends State<HomeShell> {
         <Widget>[
           const SendSmsPage(),
           const InfoPage(),
-          const ConfigPage(),
           if (inbox != null)
             AlertsPage(
               inbox: inbox,
@@ -81,7 +80,9 @@ class _HomeShellState extends State<HomeShell> {
                   ? const SizedBox.shrink()
                   : RemindersPage(source: reminders),
             ),
+          const ConfigPage(),
         ];
+    final hasAlerts = pages.length > HomeShell.alertsIndex + 1;
     return Scaffold(
       bottomNavigationBar: NavigationBar(
         onDestinationSelected: (int index) {
@@ -103,12 +104,7 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.info_outline),
             label: 'Info',
           ),
-          const NavigationDestination(
-            selectedIcon: Icon(Icons.settings, color: AppColors.navSelected),
-            icon: Icon(Icons.settings_outlined),
-            label: 'Ajustes',
-          ),
-          if (pages.length > HomeShell.alertsIndex)
+          if (hasAlerts)
             NavigationDestination(
               icon: _inboxIcon(Icons.notifications_none),
               selectedIcon: _inboxIcon(
@@ -117,6 +113,11 @@ class _HomeShellState extends State<HomeShell> {
               ),
               label: AlertsPage.title,
             ),
+          const NavigationDestination(
+            selectedIcon: Icon(Icons.settings, color: AppColors.navSelected),
+            icon: Icon(Icons.settings_outlined),
+            label: 'Ajustes',
+          ),
         ],
       ),
       body: pages[currentPageIndex],
@@ -139,7 +140,7 @@ class _HomeShellState extends State<HomeShell> {
   void _showInbox() {
     if (!mounted || _inbox?.openedNotification.value == null) return;
     final pages = widget.pages;
-    if (pages != null && pages.length <= HomeShell.alertsIndex) return;
+    if (pages != null && pages.length <= HomeShell.alertsIndex + 1) return;
     setState(() => currentPageIndex = HomeShell.alertsIndex);
   }
 }

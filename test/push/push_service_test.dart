@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/push/push_message.dart';
 import 'package:amaia/services/push/push_presenter.dart';
@@ -159,6 +161,49 @@ void main() {
       final push = await service();
       await push.onPhoneValidated();
       expect(server.tokenBodies.single['fid'], 'fid-1');
+    });
+  });
+
+  group('cantidad de no leidas', () {
+    Map<String, Object?> notice(String id, {bool read = false}) => {
+          'id': id,
+          'title': 'Aviso $id',
+          'body': 'Texto $id',
+          'sent_at': '2026-11-26T15:00:00Z',
+          'read': read,
+        };
+
+    test('una push en primer plano actualiza la marca sin abrir la bandeja',
+        () async {
+      final push = await service();
+      server.notifications = [notice('n1'), notice('n0', read: true)];
+      await push.handleForegroundMessage(message);
+      expect(push.unreadCount.value, 1);
+    });
+
+    test('al arrancar la marca refleja las no leidas del servidor', () async {
+      server.notifications = [notice('a'), notice('b')];
+      final push = await service();
+      await push.start();
+      expect(push.unreadCount.value, 2);
+    });
+
+    test('no cuenta las que tienen un leido pendiente de informar', () async {
+      server.notifications = [notice('a'), notice('b')];
+      final push = await service();
+      server.online = false;
+      await push.markRead('a');
+      server.online = true;
+      server.notifications = [notice('a'), notice('b')];
+      await push.refreshUnreadCount();
+      expect(push.unreadCount.value, 1);
+    });
+
+    test('sin conexion usa la copia local', () async {
+      final push = await service();
+      server.online = false;
+      await push.refreshUnreadCount();
+      expect(push.unreadCount.value, 0);
     });
   });
 
@@ -374,6 +419,24 @@ void main() {
       expect(result.offline, isFalse);
       expect(result.items.map((i) => i.id), ['b', 'a']);
       expect(push.unreadCount.value, 1);
+    });
+
+    test('pide por separado las no leidas y las leidas, con limite',
+        () async {
+      server.notifications = [
+        item('a', '2026-11-10T10:00:00Z', read: true),
+        item('b', '2026-11-16T10:00:00Z'),
+      ];
+      final push = await service();
+      await push.loadInbox();
+
+      final bodies = server.requests
+          .where((r) => r.url.path == '/notifications')
+          .map((r) => jsonDecode(r.body) as Map<String, dynamic>)
+          .toList();
+      expect(bodies.map((b) => b['read']), unorderedEquals([false, true]));
+      expect(bodies.every((b) => b['limit'] == 30), isTrue);
+      expect(bodies.every((b) => b['phone'] == bodies.first['phone']), isTrue);
     });
 
     test('sin conexion muestra la ultima copia guardada', () async {

@@ -32,6 +32,14 @@ final class NotificationService: UNNotificationServiceExtension {
         finish()
     }
 
+    static func amaiaPhone(_ phone: String) -> String {
+        let trimmed = phone.trimmingCharacters(in: .whitespaces)
+        let digits = trimmed.filter(\.isNumber)
+        if trimmed.hasPrefix("+") { return "+" + digits }
+        if digits.count == 11 && digits.hasPrefix("56") { return "+" + digits }
+        return "+56" + digits
+    }
+
     static func deliveryRequest(for userInfo: [AnyHashable: Any]) -> URLRequest? {
         guard
             let shared = UserDefaults(suiteName: appGroup),
@@ -40,7 +48,7 @@ final class NotificationService: UNNotificationServiceExtension {
             let url = URL(string: urlString),
             let id = userInfo["id"] as? String, !id.isEmpty,
             let body = try? JSONSerialization.data(withJSONObject: [
-                "phone": phone,
+                "phone": amaiaPhone(phone),
                 "id": id,
                 "status": "delivered",
             ])

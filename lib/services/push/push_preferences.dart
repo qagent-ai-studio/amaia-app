@@ -1,3 +1,4 @@
+import 'package:amaia/services/amaia_phone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract class PushPreferences {
@@ -20,7 +21,7 @@ class SharedPushPreferences implements PushPreferences {
   Future<String?> phone() async {
     final prefs = await SharedPreferences.getInstance();
     final phone = prefs.getString('phone');
-    return phone == null || phone.isEmpty ? null : phone;
+    return phone == null || phone.isEmpty ? null : amaiaPhone(phone);
   }
 
   @override

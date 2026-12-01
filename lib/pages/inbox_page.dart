@@ -19,6 +19,9 @@ class InboxPage extends StatefulWidget {
   static const String loadingLabel = 'Cargando notificaciones';
   static const String readLabel = 'Leído';
   static const String unreadLabel = 'No leído';
+  static const String unreadSection = 'No leídas';
+  static const String readSection = 'Leídas';
+  static const String noUnreadMessage = 'No tienes notificaciones nuevas.';
 
   final InboxSource source;
   final bool embedded;
@@ -113,6 +116,8 @@ class _InboxPageState extends State<InboxPage> {
           ? _offlineEmpty()
           : _message(InboxPage.emptyMessage);
     }
+    final unread = result.items.where((item) => !item.read).toList();
+    final read = result.items.where((item) => item.read).toList();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -120,17 +125,46 @@ class _InboxPageState extends State<InboxPage> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
           if (result.offline) _offlineBanner(),
-          for (final item in result.items)
-            _InboxTile(
-              item: item,
-              highlighted: item.id == _highlightedId,
-              dateText: _dateFormat.format(item.sentAt),
-              onOpen: () => _markRead(item),
+          _sectionHeader('${InboxPage.unreadSection} (${unread.length})'),
+          if (unread.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(
+                InboxPage.noUnreadMessage,
+                style:
+                    AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+              ),
             ),
+          for (final item in unread) _tile(item),
+          if (read.isNotEmpty) ...[
+            _sectionHeader(InboxPage.readSection),
+            for (final item in read) _tile(item),
+          ],
         ],
       ),
     );
   }
+
+  Widget _sectionHeader(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 10),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style:
+              AppTextStyles.titleSmall.copyWith(color: AppColors.textPrimary),
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(PushNotificationItem item) => _InboxTile(
+        item: item,
+        highlighted: item.id == _highlightedId,
+        dateText: _dateFormat.format(item.sentAt),
+        onOpen: () => _markRead(item),
+      );
 
   Widget _offlineBanner() {
     return Semantics(

@@ -69,10 +69,12 @@ void main() {
       }),
     );
 
-    final items = await api.fetchNotifications('+56911111111');
+    final items = await api.fetchNotifications('+56911111111', read: false);
 
-    expect(requests.single.method, 'GET');
-    expect(requests.single.url.queryParameters['phone'], '+56911111111');
+    expect(requests.single.method, 'POST');
+    expect(requests.single.url.queryParameters, isEmpty);
+    expect(jsonDecode(requests.single.body),
+        {'phone': '+56911111111', 'read': false, 'limit': 30});
     expect(items.single.id, 'n1');
     expect(items.single.title, 'Recordatorio');
     expect(items.single.read, isFalse);
@@ -101,8 +103,9 @@ void main() {
       }),
     );
 
-    final items = await api.fetchNotifications('+56911111111');
+    final items = await api.fetchNotifications('+56911111111', read: true);
 
+    expect(jsonDecode(requests.single.body)['read'], isTrue);
     expect(items.map((item) => item.type), [
       PushNotificationType.reminder,
       PushNotificationType.info,

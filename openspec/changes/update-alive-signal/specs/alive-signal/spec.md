@@ -138,6 +138,11 @@ La señal SHALL enviar el contrato con `schema_version: 1` y los campos `phone`,
 - **WHEN** nunca se leyó la batería del botón
 - **THEN** `battery_device` vale `0` y `ble.battery` vale `null`
 
+#### Scenario: Teléfono con prefijo
+
+- **WHEN** la app tiene guardado el teléfono `987495746`
+- **THEN** `phone` vale `+56987495746`
+
 #### Scenario: FID desconocido
 
 - **WHEN** la app todavía no registró el dispositivo para push

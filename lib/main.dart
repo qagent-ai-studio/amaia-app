@@ -7,6 +7,7 @@ import 'package:amaia/pages/close_page.dart';
 import 'package:amaia/pages/home_page.dart';
 import 'package:amaia/services/alive/alive_bootstrap.dart';
 import 'package:amaia/services/push/push_bootstrap.dart';
+import 'package:amaia/services/push/push_service.dart';
 import 'package:amaia/services/reminders/reminders_bootstrap.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
@@ -46,20 +47,18 @@ Future main() async {
   unawaited(syncReminders(createRemindersRepository()));
   WidgetsBinding.instance
       .addObserver(RemindersForegroundSync(() => remindersRepository));
+  WidgetsBinding.instance.addObserver(PushForegroundRefresh(() => pushService));
 
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])
       .then((value) => runApp(const NavigationApp()));
 
-  Workmanager().initialize(
-      callbackDispatcher,
-      isInDebugMode: false);
+  Workmanager().initialize(callbackDispatcher, isInDebugMode: false);
 
   Workmanager().registerPeriodicTask(
     uniqueNamePeriodicTask,
     uniqueNamePeriodicTask,
     tag: "amaiaPeriodicTasks",
     frequency: const Duration(hours: 4),
-
   );
 
   await checkAlive();
@@ -71,7 +70,7 @@ Future main() async {
   }
 }
 
-Future checkAlive() async{
+Future checkAlive() async {
   final DatabaseHelper dbHelper = DatabaseHelper();
   final prefs = await SharedPreferences.getInstance();
   await prefs.reload();
@@ -84,11 +83,10 @@ Future checkAlive() async{
     if (infoAlive.value == 2) {
       navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const ClosePage()),
-            (Route<dynamic> route) => false,
+        (Route<dynamic> route) => false,
       );
     }
-  }
-  else{
+  } else {
     await dbHelper.insertItem({
       'name': 'alive',
       'value': 1,

@@ -31,7 +31,7 @@ Amaia web decide qué estado es una alarma y con qué umbrales. La app solo info
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `schema_version` | int | Siempre `1` |
-| `phone` | string | Teléfono validado del beneficiario |
+| `phone` | string | Teléfono validado del beneficiario, en formato internacional: `+56912345678`. La app lo guarda con 9 dígitos y agrega el `+56` al enviarlo |
 | `fid` | string o null | Firebase Installation ID registrado para push. `null` si la app todavía no lo tiene |
 | `battery_device` | int | Igual que hoy: batería del botón, o `0` si no hay botón o nunca se leyó. Se mantiene mientras Amaia web lo use; el mismo dato está en `ble.battery` |
 | `sent_at` | string | Hora del envío |

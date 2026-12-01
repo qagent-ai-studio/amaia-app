@@ -21,6 +21,17 @@ La app SHALL registrar en Amaia web el token de notificaciones del dispositivo a
 - **WHEN** la app obtiene un token y el beneficiario aún no valida su teléfono
 - **THEN** la app no envía el token hasta que la validación termine
 
+### Requirement: Phone format
+La app SHALL enviar a Amaia web el teléfono del beneficiario en formato internacional, con el prefijo `+56`, en el registro, en los estados y en la consulta de la bandeja, aunque lo guarde localmente sin prefijo.
+
+#### Scenario: Teléfono guardado sin prefijo
+- **WHEN** la app tiene guardado el teléfono `987495746`
+- **THEN** envía a Amaia web `+56987495746`
+
+#### Scenario: Teléfono que ya trae prefijo
+- **WHEN** la app tiene guardado `+56987495746` o `56987495746`
+- **THEN** envía `+56987495746`
+
 ### Requirement: Token refresh
 La app SHALL volver a registrar el token en Amaia web cada vez que el sistema lo renueve.
 

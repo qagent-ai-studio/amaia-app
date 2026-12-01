@@ -226,18 +226,96 @@ void main() {
     });
   });
 
+  group('secciones', () {
+    double top(WidgetTester tester, String text) =>
+        tester.getTopLeft(find.text(text)).dy;
+
+    testWidgets('las no leidas van arriba con su cantidad y las leidas abajo',
+        (tester) async {
+      configureScreen(tester, size: const Size(360, 1400));
+      await tester.pumpWidget(inboxPage(FakeInbox(items: [
+        item('1', read: true),
+        item('2'),
+        item('3'),
+      ])));
+      await tester.pumpAndSettle();
+
+      final unreadHeader = '${InboxPage.unreadSection} (2)';
+      expect(find.text(unreadHeader), findsOneWidget);
+      expect(
+          top(tester, unreadHeader), lessThan(top(tester, 'Recordatorio 2')));
+      expect(top(tester, 'Recordatorio 3'),
+          lessThan(top(tester, InboxPage.readSection)));
+      expect(top(tester, InboxPage.readSection),
+          lessThan(top(tester, 'Recordatorio 1')));
+    });
+
+    testWidgets('los encabezados se anuncian como titulos', (tester) async {
+      configureScreen(tester, size: const Size(360, 1400));
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+          inboxPage(FakeInbox(items: [item('1', read: true), item('2')])));
+      await tester.pumpAndSettle();
+      for (final header in [
+        '${InboxPage.unreadSection} (1)',
+        InboxPage.readSection
+      ]) {
+        expect(
+          tester.getSemantics(find.text(header)),
+          matchesSemantics(label: header, isHeader: true),
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('sin no leidas avisa que no hay nuevas y muestra las leidas',
+        (tester) async {
+      configureScreen(tester, size: const Size(360, 1400));
+      await tester
+          .pumpWidget(inboxPage(FakeInbox(items: [item('1', read: true)])));
+      await tester.pumpAndSettle();
+
+      expect(find.text('${InboxPage.unreadSection} (0)'), findsOneWidget);
+      expect(find.text(InboxPage.noUnreadMessage), findsOneWidget);
+      expect(find.text(InboxPage.readSection), findsOneWidget);
+      expect(find.text('Recordatorio 1'), findsOneWidget);
+    });
+
+    testWidgets('sin leidas no muestra la seccion Leidas', (tester) async {
+      configureScreen(tester, size: const Size(360, 1400));
+      await tester.pumpWidget(inboxPage(FakeInbox(items: [item('1')])));
+      await tester.pumpAndSettle();
+      expect(find.text(InboxPage.readSection), findsNothing);
+    });
+
+    testWidgets('al abrir una no leida pasa a Leidas', (tester) async {
+      configureScreen(tester, size: const Size(360, 1400));
+      final source = FakeInbox(items: [item('1'), item('2')]);
+      await tester.pumpWidget(inboxPage(source));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Recordatorio 1'));
+      await tester.pumpAndSettle();
+
+      expect(source.readIds, ['1']);
+      expect(find.text('${InboxPage.unreadSection} (1)'), findsOneWidget);
+      expect(top(tester, InboxPage.readSection),
+          lessThan(top(tester, 'Recordatorio 1')));
+    });
+  });
+
   group('HomeShell con bandeja', () {
     Widget shell(FakeInbox inbox) => themed(HomeShell(
           inbox: inbox,
           pages: [
             const Center(child: Text('Contenido')),
             const SizedBox.shrink(),
-            const SizedBox.shrink(),
             InboxPage(source: inbox),
+            const SizedBox.shrink(),
           ],
         ));
 
-    testWidgets('el destino Alertas aparece despues de Ajustes',
+    testWidgets('Ajustes es el ultimo destino, despues de Alertas',
         (tester) async {
       configureScreen(tester);
       final handle = tester.ensureSemantics();
@@ -245,11 +323,12 @@ void main() {
       await tester.pump();
       final order = readingOrder(tester);
       final content = indexOfLabel(order, 'Contenido');
-      final config = indexOfLabel(order, 'Ajustes');
+      final info = indexOfLabel(order, 'Info');
       final avisos = indexOfLabel(order, 'Alertas');
+      final config = indexOfLabel(order, 'Ajustes');
       expect(content, isNonNegative);
-      expect(config, greaterThan(content));
-      expect(avisos, greaterThan(config));
+      expect(avisos, greaterThan(info));
+      expect(config, greaterThan(avisos));
       handle.dispose();
     });
 

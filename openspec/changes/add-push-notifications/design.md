@@ -92,12 +92,18 @@ Cuando falla el envío de "leído" desde Flutter, el estado se guarda en una tab
 
 ### 10. Bandeja
 
-- **Acceso:** un cuarto destino "Notificaciones" en el `NavigationBar`, con una marca que muestra la cantidad de no leídos.
-- **Datos:** `GET URL_NOTIFICATIONS?phone=` es la fuente. La respuesta completa se guarda en una tabla `push_notifications` y se muestra cuando no hay conexión, con un aviso de que puede no estar actualizada.
+- **Acceso:** el destino "Alertas" del `NavigationBar`, tercero entre Info y Ajustes, con una marca que muestra la cantidad de no leídos. Dentro, la pestaña "Notificaciones" va primero y es la que se abre; "Mis recordatorios" va segunda.
+- **Datos:** `POST URL_NOTIFICATIONS` (`https://www.mistatas.cl/api/notifications.php`) con `{ "phone", "read", "limit": 30 }` es la fuente. Se hacen dos consultas en paralelo, una con `read: false` y otra con `read: true`, y se juntan. Se usa `POST` y no `GET` para que el teléfono no quede en la URL ni en los registros de acceso, como recomienda AMAIA. Las dos respuestas se guardan juntas en la tabla `push_notifications` y se muestran cuando no hay conexión, con un aviso de que puede no estar actualizada. AMAIA solo entrega los últimos 30 días, un reenvío aparece una sola vez, y un teléfono que no es de un beneficiario activo recibe la lista vacía.
+- **Secciones:** una sola lista con el encabezado «No leídas (n)» arriba y «Leídas» abajo, en lugar de botones o pestañas para elegir. Así nada queda oculto detrás de un toque, no se suma una tercera navegación dentro de Alertas y los lectores de pantalla saltan de encabezado en encabezado. Al abrir una no leída, pasa a «Leídas» sin esperar a la siguiente carga.
+  - *Alternativa descartada:* un selector «No leídas / Leídas». Obliga a saber que existe la otra vista y a tocarla para verla.
 - **Tocar una notificación:** `getInitialMessage`, `onMessageOpenedApp` y la respuesta de `flutter_local_notifications` publican el `id` en un `ValueNotifier` del servicio. `HomeShell` lo escucha, cambia al destino "Notificaciones" y la bandeja marca el elemento como leído y lo resalta. Así se evita depender del `navigatorKey` a través de los `MaterialApp` anidados.
 - **Accesibilidad:** cada elemento usa `MergeSemantics`, con una etiqueta que incluye el título, el texto, la fecha y el estado. Se reutilizan `AppColors`, `AppTextStyles` y el harness de `test/accessibility`.
 
-### 11. Contrato para Amaia web
+### 11. Teléfono con `+56`
+
+La app guarda el teléfono con 9 dígitos, porque así lo usan `URL_CHECK_PHONE` y el SMS de iOS. AMAIA pide `+56912345678`, el mismo formato que la señal de vida. `amaiaPhone` agrega el prefijo al leerlo para AMAIA: `SharedPushPreferences.phone()` lo usa para el registro, los estados, la bandeja y los recordatorios, y la Notification Service Extension aplica la misma regla en el `delivered`. No se cambia el valor guardado, para no afectar los otros servicios.
+
+### 12. Contrato para Amaia web
 
 `docs/contrato_notificaciones_push.md` documenta los tres endpoints, sus campos y respuestas, el mensaje FCM HTTP v1 de ejemplo para Android e iOS, el uso de `group` para reemplazar notificaciones, la idempotencia por `id` y el riesgo de identificar solo por teléfono.
 
@@ -129,5 +135,5 @@ Cuando falla el envío de "leído" desde Flutter, el estado se guarda en una tab
 
 ## Open Questions
 
-- Las rutas finales de los endpoints. Se configuran por `.env`, así que no cambian el diseño.
+- El registro del FID. El contrato vigente de AMAIA documenta `push-estado.php` y `notifications.php`, pero no un endpoint de registro: AMAIA parece tomar el FID del campo `fid` de la señal de vida. Hay que confirmar si `URL_PUSH_TOKEN` existe o si el registro se retira de la app.
 - Si Amaia web elimina de la bandeja las notificaciones antiguas. La app muestra lo que reciba.
