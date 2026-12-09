@@ -9,6 +9,7 @@ import 'package:amaia/services/alive/alive_bootstrap.dart';
 import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/push/push_service.dart';
 import 'package:amaia/services/reminders/reminders_bootstrap.dart';
+import 'package:amaia/services/video_calls/video_calls_repository.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/theme/text_size.dart';
@@ -47,6 +48,9 @@ Future main() async {
   unawaited(syncReminders(createRemindersRepository()));
   WidgetsBinding.instance
       .addObserver(RemindersForegroundSync(() => remindersRepository));
+  unawaited(syncVideoCalls(createVideoCallsRepository()));
+  WidgetsBinding.instance
+      .addObserver(VideoCallsForegroundSync(() => videoCallsRepository));
   WidgetsBinding.instance.addObserver(PushForegroundRefresh(() => pushService));
 
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])

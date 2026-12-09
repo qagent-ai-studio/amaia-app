@@ -216,6 +216,10 @@ Avisa que cambiaron los recordatorios de la persona, por ejemplo porque un admin
 }
 ```
 
+### Videollamada agendada en cal.com
+
+Cuando una reserva de videollamada se crea, se reprograma o se cancela en cal.com, se recomienda que Amaia web envíe una push visible con `data.type: info` («agendada», «cambió» o «cancelada», con la fecha y la hora) y después el push silencioso `reminders_change`, con el que la app actualiza los recordatorios y también las videollamadas. El detalle está en [`contrato_agendamiento_llamada.md`](contrato_agendamiento_llamada.md), sección 7.
+
 ### Contenido sensible
 
 El título y el texto pasan por los servidores de Google y Apple. Se recomienda que no incluyan datos de salud y que el detalle quede en la bandeja, por ejemplo "Tienes un recordatorio nuevo".

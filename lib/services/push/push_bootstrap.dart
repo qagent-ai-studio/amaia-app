@@ -10,6 +10,7 @@ import 'package:amaia/services/push/push_presenter.dart';
 import 'package:amaia/services/push/push_service.dart';
 import 'package:amaia/services/push/push_store.dart';
 import 'package:amaia/services/reminders/reminders_bootstrap.dart';
+import 'package:amaia/services/video_calls/video_calls_repository.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
@@ -81,7 +82,10 @@ Future<PushService> createPushService() async {
     syncSharedConfig: Platform.isIOS
         ? () => _sharedConfigChannel.invokeMethod<void>('syncSharedConfig')
         : null,
-    onRemindersChange: () => syncReminders(remindersRepository),
+    onRemindersChange: () async {
+      await syncReminders(remindersRepository);
+      await syncVideoCalls(videoCallsRepository);
+    },
     logger: logger,
   );
   pushService = service;

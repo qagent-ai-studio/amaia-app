@@ -1,13 +1,16 @@
 import 'package:amaia/pages/reminders/reminder_wizard_page.dart';
 import 'package:amaia/pages/reminders/reminders_page.dart';
+import 'package:amaia/services/call_booking_service.dart';
 import 'package:amaia/services/reminders/reminder.dart';
 import 'package:amaia/services/reminders/reminders_repository.dart';
+import 'package:amaia/services/video_calls/video_calls_repository.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../accessibility/a11y_harness.dart';
+import '../video_calls/video_calls_fakes.dart';
 import 'reminders_fakes.dart';
 
 Widget themed(Widget home) => MaterialApp(
@@ -19,8 +22,33 @@ Widget themed(Widget home) => MaterialApp(
       home: home,
     );
 
-Widget remindersPage(FakeReminders source) =>
-    themed(Scaffold(body: RemindersPage(source: source)));
+Widget remindersPage(
+  FakeReminders source, {
+  FakeVideoCalls? videoCalls,
+  CallBookingService? callBooking,
+}) =>
+    themed(Scaffold(
+        body: RemindersPage(
+      source: source,
+      videoCalls: videoCalls,
+      callBooking: callBooking,
+    )));
+
+CallBookingService booking({
+  String baseUrl = 'https://cal.com/mistatas/reserva',
+  String? phone = '912345678',
+  bool opens = true,
+  List<Uri>? opened,
+}) =>
+    CallBookingService(
+      baseUrl: baseUrl,
+      phone: () async => phone,
+      name: () async => 'Juan Pérez',
+      launch: (uri, mode) async {
+        opened?.add(uri);
+        return opens;
+      },
+    );
 
 Reminder synced(Reminder reminder,
         {ReminderState state = ReminderState.activo, String? title}) =>
@@ -215,6 +243,210 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ReminderWizardPage), findsOneWidget);
+  });
+
+  group('videollamadas', () {
+    testWidgets('sin videollamadas no aparece la seccion', (tester) async {
+      configureScreen(tester);
+      await tester.pumpWidget(
+          remindersPage(FakeReminders(sample()), videoCalls: FakeVideoCalls()));
+      await tester.pump();
+
+      expect(find.text(RemindersPage.videoCallsSection), findsNothing);
+    });
+
+    testWidgets('aparecen arriba de los recordatorios y solo se cancelan',
+        (tester) async {
+      configureScreen(tester, size: const Size(360, 1400));
+      final calls = FakeVideoCalls([videoCall('c1', comment: 'Sobre mi hija')]);
+      await tester.pumpWidget(
+          remindersPage(FakeReminders(sample()), videoCalls: calls));
+      await tester.pump();
+
+      double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+      expect(top(RemindersPage.videoCallsSection),
+          lessThan(top(RemindersPage.oneTimeSection)));
+      expect(top('Reserva de Videollamada'),
+          lessThan(top(RemindersPage.oneTimeSection)));
+      expect(find.text('Sobre mi hija'), findsOneWidget);
+      expect(
+          find.text('Miércoles 10 de marzo de 2027 · 10:30'), findsOneWidget);
+      expect(find.text(RemindersPage.cancelCallLabel), findsOneWidget);
+      expect(calls.syncs, 1);
+    });
+
+    testWidgets('con la lista de recordatorios vacia igual se muestran',
+        (tester) async {
+      configureScreen(tester);
+      await tester.pumpWidget(remindersPage(FakeReminders([]),
+          videoCalls: FakeVideoCalls([videoCall('c1')])));
+      await tester.pump();
+
+      expect(find.text(RemindersPage.videoCallsSection), findsOneWidget);
+      expect(find.text('Reserva de Videollamada'), findsOneWidget);
+    });
+
+    testWidgets('anuncia titulo, fecha y hora, y luego cancelar',
+        (tester) async {
+      configureScreen(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(remindersPage(FakeReminders([]),
+          videoCalls: FakeVideoCalls([videoCall('c1')])));
+      await tester.pump();
+
+      final order = readingOrder(tester);
+      final card = order
+          .firstWhere((label) => label.contains('Reserva de Videollamada'));
+      expect(card, contains('10 de marzo'));
+      expect(card, contains('10:30'));
+      expect(indexOfLabel(order, 'Cancelar llamada Reserva de Videollamada'),
+          greaterThan(order.indexOf(card)));
+      handle.dispose();
+    });
+
+    testWidgets('volver en la confirmacion no cancela', (tester) async {
+      configureScreen(tester);
+      final calls = FakeVideoCalls([videoCall('c1')]);
+      await tester
+          .pumpWidget(remindersPage(FakeReminders([]), videoCalls: calls));
+      await tester.pump();
+
+      await tester.tap(find.text(RemindersPage.cancelCallLabel));
+      await tester.pumpAndSettle();
+      expect(find.text(RemindersPage.cancelCallQuestion), findsOneWidget);
+      expect(
+          find.text('La central no te llamará el miércoles 10 de marzo de 2027 '
+              'a las 10:30.'),
+          findsOneWidget);
+
+      await tester.tap(find.text(RemindersPage.backLabel));
+      await tester.pumpAndSettle();
+      expect(calls.cancelled, isEmpty);
+      expect(find.text('Reserva de Videollamada'), findsOneWidget);
+    });
+
+    Future<void> confirmCancel(WidgetTester tester) async {
+      await tester.tap(find.text(RemindersPage.cancelCallLabel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(RemindersPage.cancelCallLabel)));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (outcome, message, stays) in [
+      (VideoCallCancelOutcome.done, RemindersPage.callCancelledMessage, false),
+      (VideoCallCancelOutcome.gone, RemindersPage.callGoneMessage, false),
+      (VideoCallCancelOutcome.locked, RemindersPage.callLockedMessage, true),
+      (VideoCallCancelOutcome.offline, RemindersPage.callOfflineMessage, true),
+      (VideoCallCancelOutcome.failed, RemindersPage.callFailedMessage, true),
+    ]) {
+      testWidgets('cancelar con $outcome avisa y ${stays ? 'sigue' : 'sale'}',
+          (tester) async {
+        configureScreen(tester);
+        final calls = FakeVideoCalls([videoCall('c1')])..outcome = outcome;
+        await tester
+            .pumpWidget(remindersPage(FakeReminders([]), videoCalls: calls));
+        await tester.pump();
+
+        await confirmCancel(tester);
+
+        expect(calls.cancelled, ['c1']);
+        expect(find.text(message), findsOneWidget);
+        expect(find.text('Reserva de Videollamada'),
+            stays ? findsOneWidget : findsNothing);
+      });
+    }
+
+    testWidgets('lista y confirmacion: contraste y escala', (tester) async {
+      await expectScreenAccessible(
+          tester,
+          () => remindersPage(FakeReminders([]),
+              videoCalls: FakeVideoCalls([videoCall('c1')])));
+    });
+  });
+
+  group('agendar videollamada', () {
+    testWidgets('el boton esta con la lista vacia y con recordatorios',
+        (tester) async {
+      configureScreen(tester);
+      await tester.pumpWidget(remindersPage(FakeReminders([])));
+      await tester.pump();
+      expect(find.text(RemindersPage.bookCallLabel), findsOneWidget);
+
+      await tester.pumpWidget(remindersPage(FakeReminders(sample())));
+      await tester.pump();
+      expect(find.text(RemindersPage.bookCallLabel), findsOneWidget);
+      expect(tester.getTopLeft(find.text(RemindersPage.bookCallLabel)).dy,
+          lessThan(tester.getTopLeft(find.text(RemindersPage.newLabel)).dy));
+    });
+
+    testWidgets('se anuncia como boton con su nombre', (tester) async {
+      configureScreen(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(remindersPage(FakeReminders([])));
+      await tester.pump();
+
+      expect(
+        tester.getSemantics(
+            find.widgetWithText(OutlinedButton, RemindersPage.bookCallLabel)),
+        matchesSemantics(
+          label: RemindersPage.bookCallLabel,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('abre cal.com con el telefono y sin mensaje', (tester) async {
+      configureScreen(tester);
+      final opened = <Uri>[];
+      await tester.pumpWidget(remindersPage(FakeReminders([]),
+          callBooking: booking(opened: opened)));
+      await tester.pump();
+
+      await tester.tap(find.text(RemindersPage.bookCallLabel));
+      await tester.pumpAndSettle();
+
+      expect(
+          opened.single.queryParameters['attendeePhoneNumber'], '+56912345678');
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    for (final (name, service, message) in [
+      (
+        'sin telefono',
+        booking(phone: null),
+        RemindersPage.bookingNoPhoneMessage
+      ),
+      (
+        'sin configuracion',
+        booking(baseUrl: ''),
+        RemindersPage.bookingUnavailableMessage
+      ),
+      (
+        'sin navegador',
+        booking(opens: false),
+        RemindersPage.bookingFailedMessage
+      ),
+    ]) {
+      testWidgets('$name muestra su mensaje', (tester) async {
+        configureScreen(tester);
+        await tester
+            .pumpWidget(remindersPage(FakeReminders([]), callBooking: service));
+        await tester.pump();
+
+        await tester.tap(find.text(RemindersPage.bookCallLabel));
+        await tester.pumpAndSettle();
+
+        expect(find.text(message), findsOneWidget);
+      });
+    }
   });
 
   group('accesibilidad', () {

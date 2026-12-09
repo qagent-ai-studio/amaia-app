@@ -9,6 +9,7 @@ import 'package:amaia/services/call-service.dart';
 import 'package:amaia/services/geolocation-service.dart';
 import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/reminders/reminders_bootstrap.dart';
+import 'package:amaia/services/video_calls/video_calls_repository.dart';
 import 'package:amaia/services/sms-service.dart';
 import 'package:amaia/theme/app_colors.dart';
 import 'package:amaia/theme/app_localizations.dart';
@@ -91,6 +92,7 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
     await prefs.setString('phone', phone);
     await pushService?.onPhoneValidated();
     unawaited(syncReminders(remindersRepository));
+    unawaited(syncVideoCalls(videoCallsRepository));
     unawaited(startAlive());
   }
 
@@ -161,9 +163,7 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
             content: Text(error is String ? error : 'Permiso denegado!'),
             duration: const Duration(milliseconds: 5000),
             width: 280.0,
-            padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 15),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(5.0),
@@ -217,9 +217,7 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
               content: const Text('Número válido!'),
               duration: const Duration(milliseconds: 3000),
               width: 280.0,
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 15),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(5.0),
@@ -294,7 +292,8 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
       return const SizedBox(
         height: 51.0,
         width: 51.0,
-        child: Center(child: CircularProgressIndicator(color: AppColors.onFill)),
+        child:
+            Center(child: CircularProgressIndicator(color: AppColors.onFill)),
       );
     } else {
       return Icon(
@@ -406,9 +405,8 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
           padding: const EdgeInsets.fromLTRB(10, 40, 10, 56),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: constraints.maxHeight > 96
-                  ? constraints.maxHeight - 96
-                  : 0,
+              minHeight:
+                  constraints.maxHeight > 96 ? constraints.maxHeight - 96 : 0,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

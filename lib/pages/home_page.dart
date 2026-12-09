@@ -7,6 +7,7 @@ import 'package:amaia/services/push/push_bootstrap.dart';
 import 'package:amaia/services/push/push_service.dart';
 import 'package:amaia/services/reminders/reminders_bootstrap.dart';
 import 'package:amaia/services/reminders/reminders_repository.dart';
+import 'package:amaia/services/video_calls/video_calls_repository.dart';
 import 'package:amaia/theme/app_colors.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
@@ -33,13 +34,20 @@ class HomePage extends StatelessWidget {
 }
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, this.pages, this.inbox, this.reminders});
+  const HomeShell({
+    super.key,
+    this.pages,
+    this.inbox,
+    this.reminders,
+    this.videoCalls,
+  });
 
   static const int alertsIndex = 2;
 
   final List<Widget>? pages;
   final InboxSource? inbox;
   final RemindersSource? reminders;
+  final VideoCallsSource? videoCalls;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -51,6 +59,9 @@ class _HomeShellState extends State<HomeShell> {
   InboxSource? get _inbox => widget.inbox ?? pushService;
 
   RemindersSource? get _reminders => widget.reminders ?? remindersRepository;
+
+  VideoCallsSource? get _videoCalls =>
+      widget.videoCalls ?? videoCallsRepository;
 
   @override
   void initState() {
@@ -78,7 +89,10 @@ class _HomeShellState extends State<HomeShell> {
               inbox: inbox,
               reminders: reminders == null
                   ? const SizedBox.shrink()
-                  : RemindersPage(source: reminders),
+                  : RemindersPage(
+                      source: reminders,
+                      videoCalls: _videoCalls,
+                    ),
             ),
           const ConfigPage(),
         ];

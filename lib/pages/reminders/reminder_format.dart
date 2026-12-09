@@ -71,6 +71,9 @@ abstract final class ReminderFormat {
 
   static String time(int hour, int minute) => '${_two(hour)}:${_two(minute)}';
 
+  static String moment(DateTime date) =>
+      '${longDate(date)} · ${time(date.hour, date.minute)}';
+
   static String schedule(Reminder reminder) {
     final date = reminder.dateTime;
     if (reminder.isOneTime && date != null) {
