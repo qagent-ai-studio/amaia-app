@@ -111,11 +111,11 @@ class _RemindersPageState extends State<RemindersPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
-                  foregroundColor: AppColors.brandFill,
-                  side: const BorderSide(color: AppColors.brandFill),
+                  backgroundColor: AppColors.infoFill,
+                  foregroundColor: AppColors.onFill,
                 ),
                 onPressed: _bookCall,
                 icon: const Icon(Icons.video_call_outlined),

@@ -13,6 +13,7 @@
 migrate_working_dir/
 *.env
 *.env.prod
+*.env.dev
 
 # IntelliJ related
 *.iml
@@ -48,3 +49,5 @@ app.*.map.json
 
 # Claves de firma Android — nunca versionar
 keys_android/
+
+/dist/

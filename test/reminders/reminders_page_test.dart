@@ -389,7 +389,7 @@ void main() {
 
       expect(
         tester.getSemantics(
-            find.widgetWithText(OutlinedButton, RemindersPage.bookCallLabel)),
+            find.widgetWithText(FilledButton, RemindersPage.bookCallLabel)),
         matchesSemantics(
           label: RemindersPage.bookCallLabel,
           isButton: true,
