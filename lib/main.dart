@@ -141,7 +141,7 @@ class _NavigationToHomeState extends State<NavigationToHome> {
   Future<void> _getActiveFromStoreLocal() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      statusActive = prefs.getString('active')!;
+      statusActive = prefs.getString('active') ?? '0';
     });
   }
 

@@ -50,7 +50,7 @@
 - [x] 7.3 Mostrar la bandeja en dos secciones, «No leídas (n)» y «Leídas», con los encabezados anunciados como títulos, y verificar con widget tests el orden, el estado sin no leídas, la ausencia de «Leídas» y el paso de una no leída a «Leídas» al abrirla
 - [x] 7.4 Ordenar la navegación como Ayuda, Info, Alertas y Ajustes, con "Notificaciones" como primera pestaña de Alertas, y verificar con widget tests el orden y la pestaña inicial
 - [x] 7.5 Actualizar `docs/contrato_notificaciones_push.md` con las URLs de AMAIA, el `POST` de la bandeja y el formato del teléfono, y verificar que coincide con el contrato vigente
-- [ ] 7.6 Confirmar con AMAIA cómo se registra el FID y ajustar `URL_PUSH_TOKEN` o retirar el registro según la respuesta
+- [x] 7.6 Confirmar con AMAIA cómo se registra el FID y ajustar `URL_PUSH_TOKEN` o retirar el registro según la respuesta
 
 ## Workflow follow-up
 

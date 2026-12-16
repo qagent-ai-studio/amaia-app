@@ -23,7 +23,7 @@ Las URLs se configuran en `.env`:
 
 | Variable | Endpoint | URL en AMAIA |
 |---|---|---|
-| `URL_PUSH_TOKEN` | Registro del dispositivo | Por confirmar (ver sección 4) |
+| `URL_PUSH_TOKEN` | Registro del dispositivo | `https://www.mistatas.cl/api/token` |
 | `URL_PUSH_STATUS` | Estados entregado y leído | `https://www.mistatas.cl/api/push-estado.php` |
 | `URL_NOTIFICATIONS` | Bandeja | `https://www.mistatas.cl/api/notifications.php` |
 
@@ -39,8 +39,6 @@ El teléfono viaja siempre en formato internacional, `+56912345678`, igual que e
 
 ## 4. Registro del dispositivo
 
-> **Por confirmar con AMAIA.** El contrato vigente de AMAIA no incluye un endpoint de registro. Hoy AMAIA recibe el FID en el campo `fid` de la señal de vida (`docs/contrato_senal_vida.md`). Esta sección describe lo que la app envía si `URL_PUSH_TOKEN` apunta a un endpoint que exista.
-
 `POST URL_PUSH_TOKEN`
 
 ```json
@@ -55,7 +53,16 @@ El teléfono viaja siempre en formato internacional, `+56912345678`, igual que e
 |---|---|---|
 | `phone` | string | Teléfono validado del beneficiario, en el mismo formato que `URL_CHECK_PHONE` |
 | `fid` | string | Firebase Installation ID (FID) del dispositivo. Es el destino de envío de FCM: el campo `fid` del mensaje |
-| `platform` | string | `android` o `ios` |
+| `platform` | string | `android` o `ios`. Opcional para AMAIA; la app siempre lo envía |
+
+Respuestas de AMAIA:
+
+| HTTP | Cuerpo o error | Significado |
+|---|---|---|
+| 200 | `{ "status": "ok" }` | Solicitud aceptada. Si el teléfono no es de un beneficiario activo, responde igual, pero **no guarda nada** |
+| 400 | `invalid_phone` o `invalid_fid` | Datos inválidos |
+| 405 | `method_not_allowed` | No se usó `POST` |
+| 500 | `internal_error` | Error de AMAIA; se puede reintentar |
 
 Comportamiento esperado:
 

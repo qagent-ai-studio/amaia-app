@@ -76,7 +76,7 @@ Un servicio único concentra el registro del token, la recepción, la presentaci
 
 `firebase_messaging` 17 deja obsoletos `getToken` y `onTokenRefresh` y los reemplaza por `register()` y `onRegistered`, que entrega el Firebase Installation ID (FID) como destino de envío directo. La app usa la API nueva y envía el FID en el campo `token` del registro.
 
-El último FID se guarda en preferencias. Se envía al terminar la validación del teléfono, en cada arranque con el teléfono ya validado y cada vez que `onRegistered` entrega uno. Si no hay teléfono, se guarda pero no se envía. Un fallo no bloquea nada: se reintenta en el siguiente arranque o registro. Reenviarlo en cada arranque es barato y repara un registro perdido en el servidor.
+El último FID se guarda en preferencias. Se envía al terminar la validación del teléfono, en cada arranque con el teléfono ya validado y cada vez que `onRegistered` entrega uno. Si no hay teléfono, se guarda pero no se envía. Un fallo no bloquea nada: se reintenta en el siguiente arranque o registro. Reenviarlo en cada arranque es barato y repara un registro perdido en el servidor. AMAIA confirmó el 16 de diciembre de 2026 que `URL_PUSH_TOKEN` es `https://www.mistatas.cl/api/token`, así que el registro se mantiene en la app.
 
 El registro por FID viene desactivado en los SDK nativos y se activa con `firebase_messaging_installation_id_enabled` en el `AndroidManifest.xml` y `FirebaseMessagingInstallationIdEnabled` en el `Info.plist`. Con eso los SDK dejan de generar tokens de FCM. En el contrato el campo se llama `fid`, y Amaia web envía con `message.fid`, soportado por la Firebase Admin SDK desde la versión 14 (`FidMessage`), que marca `token` como obsoleto.
 
@@ -135,5 +135,4 @@ La app guarda el teléfono con 9 dígitos, porque así lo usan `URL_CHECK_PHONE`
 
 ## Open Questions
 
-- El registro del FID. El contrato vigente de AMAIA documenta `push-estado.php` y `notifications.php`, pero no un endpoint de registro: AMAIA parece tomar el FID del campo `fid` de la señal de vida. Hay que confirmar si `URL_PUSH_TOKEN` existe o si el registro se retira de la app.
 - Si Amaia web elimina de la bandeja las notificaciones antiguas. La app muestra lo que reciba.
