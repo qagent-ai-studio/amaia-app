@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:amaia/services/push/push_api.dart';
@@ -36,6 +37,29 @@ void main() {
       'fid': 'fid-1',
       'platform': 'android',
     });
+  });
+
+  test('registerDevice falla si el servidor no responde en el tiempo limite',
+      () async {
+    final api = PushApi(
+      client: MockClient((request) => Completer<http.Response>().future),
+      tokenUrl: 'https://api.test/push/token',
+      statusUrl: 'https://api.test/push/status',
+      notificationsUrl: 'https://api.test/push/notifications',
+      registrationTimeout: const Duration(milliseconds: 20),
+    );
+    final watch = Stopwatch()..start();
+
+    await expectLater(
+      api.registerDevice(
+          phone: '+56911111111', fid: 'fid-1', platform: 'android'),
+      throwsA(isA<TimeoutException>()),
+    );
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+  });
+
+  test('el tiempo limite del registro es de 15 segundos por defecto', () {
+    expect(apiReturning(200).registrationTimeout, const Duration(seconds: 15));
   });
 
   test('reportStatus envia entregado y leido', () async {

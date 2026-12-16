@@ -94,6 +94,7 @@ class FakePresenter implements PushPresenter {
 class FakeServer {
   final List<http.Request> requests = [];
   bool online = true;
+  int tokenFailures = 0;
   List<Map<String, Object?>> notifications = [];
 
   List<Map<String, dynamic>> get statusBodies => requests
@@ -110,6 +111,10 @@ class FakeServer {
         client: MockClient((request) async {
           if (!online) throw http.ClientException('sin conexion');
           requests.add(request);
+          if (request.url.path == '/token' && tokenFailures > 0) {
+            tokenFailures--;
+            return http.Response('', 500);
+          }
           if (request.url.path == '/notifications') {
             final query = jsonDecode(request.body) as Map<String, dynamic>;
             final filtered = notifications

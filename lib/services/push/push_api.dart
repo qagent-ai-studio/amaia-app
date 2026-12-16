@@ -21,6 +21,7 @@ class PushApi {
     required this.tokenUrl,
     required this.statusUrl,
     required this.notificationsUrl,
+    this.registrationTimeout = const Duration(seconds: 15),
   }) : _client = client;
 
   factory PushApi.fromEnv({http.Client? client}) => PushApi(
@@ -40,6 +41,7 @@ class PushApi {
   final String tokenUrl;
   final String statusUrl;
   final String notificationsUrl;
+  final Duration registrationTimeout;
 
   Future<void> registerDevice({
     required String phone,
@@ -50,7 +52,7 @@ class PushApi {
       'phone': phone,
       'fid': fid,
       'platform': platform,
-    });
+    }).timeout(registrationTimeout);
   }
 
   Future<void> reportStatus({

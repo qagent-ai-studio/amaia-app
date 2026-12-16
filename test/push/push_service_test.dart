@@ -26,6 +26,7 @@ void main() {
   Future<PushService> service({
     bool isIOS = false,
     Future<void> Function()? onRemindersChange,
+    Duration registrationRetryDelay = Duration.zero,
   }) async =>
       PushService(
         messaging: messaging,
@@ -36,6 +37,7 @@ void main() {
         presenter: isIOS ? null : presenter,
         onRemindersChange: onRemindersChange,
         logger: Logger(level: Level.off),
+        registrationRetryDelay: registrationRetryDelay,
       );
 
   const message = PushMessage(
@@ -110,18 +112,107 @@ void main() {
       expect(server.tokenBodies.first['fid'], 'fid-1');
     });
 
-    test('si el registro falla se reintenta en el siguiente arranque',
-        () async {
+    test(
+        'si el registro y su reintento fallan se reintenta en el siguiente '
+        'arranque', () async {
       preferences.storedRegistrationId = 'fid-1';
       server.online = false;
       final first = await service();
       await first.start();
+      await pumpEventQueue();
       expect(server.tokenBodies, isEmpty);
 
       server.online = true;
       final second = await service();
       await second.start();
       expect(server.tokenBodies.single['fid'], 'fid-1');
+    });
+  });
+
+  group('reintento del registro', () {
+    Future<void> waitForRetry() =>
+        Future<void>.delayed(const Duration(milliseconds: 100));
+
+    test('si el primer envio falla, el reintento lo registra', () async {
+      preferences.storedRegistrationId = 'fid-1';
+      server.tokenFailures = 1;
+      final push = await service(
+          registrationRetryDelay: const Duration(milliseconds: 20));
+      await push.start();
+      expect(server.tokenBodies, hasLength(1));
+
+      await waitForRetry();
+      expect(server.tokenBodies, hasLength(2));
+      expect(server.tokenBodies.last['fid'], 'fid-1');
+
+      await push.registerDevice();
+      expect(server.tokenBodies, hasLength(2));
+    });
+
+    test('si el envio y el reintento fallan no hay un tercer envio', () async {
+      preferences.storedRegistrationId = 'fid-1';
+      server.tokenFailures = 5;
+      final push = await service(
+          registrationRetryDelay: const Duration(milliseconds: 20));
+      await push.start();
+      await waitForRetry();
+      await waitForRetry();
+
+      expect(server.tokenBodies, hasLength(2));
+    });
+
+    test('si el primer envio sale bien no hay reintento', () async {
+      preferences.storedRegistrationId = 'fid-1';
+      final push = await service(
+          registrationRetryDelay: const Duration(milliseconds: 20));
+      await push.start();
+      await waitForRetry();
+
+      expect(server.tokenBodies, hasLength(1));
+    });
+
+    test('no reintenta si otro envio ya registro la misma clave', () async {
+      preferences.storedRegistrationId = 'fid-1';
+      server.tokenFailures = 1;
+      final push = await service(
+          registrationRetryDelay: const Duration(milliseconds: 50));
+      await push.start();
+      await push.registerDevice();
+      expect(server.tokenBodies, hasLength(2));
+
+      await waitForRetry();
+      expect(server.tokenBodies, hasLength(2));
+    });
+
+    test('no reintenta con un FID que Firebase ya reemplazo', () async {
+      preferences.storedRegistrationId = 'fid-1';
+      server.tokenFailures = 2;
+      final push = await service(
+          registrationRetryDelay: const Duration(milliseconds: 50));
+      await push.start();
+      messaging.registered.add('fid-2');
+      await pumpEventQueue();
+
+      await waitForRetry();
+      final fids = server.tokenBodies.map((body) => body['fid']).toList();
+      expect(fids, ['fid-1', 'fid-2', 'fid-2']);
+    });
+
+    test(
+        'al validar el telefono no espera el reintento para registrarse en '
+        'Firebase', () async {
+      preferences.storedPhone = null;
+      preferences.storedRegistrationId = 'fid-1';
+      final push =
+          await service(registrationRetryDelay: const Duration(hours: 1));
+      await push.start();
+      final registerCallsBefore = messaging.registerCalls;
+
+      preferences.storedPhone = '+56922222222';
+      server.online = false;
+      await push.onPhoneValidated().timeout(const Duration(seconds: 2));
+
+      expect(messaging.registerCalls, registerCallsBefore + 1);
     });
   });
 

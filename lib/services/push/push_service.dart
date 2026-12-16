@@ -43,6 +43,7 @@ class PushService implements InboxSource {
     Future<void> Function()? syncSharedConfig,
     Future<void> Function()? onRemindersChange,
     Logger? logger,
+    Duration registrationRetryDelay = const Duration(seconds: 30),
   })  : _messaging = messaging,
         _api = api,
         _store = store,
@@ -51,7 +52,8 @@ class PushService implements InboxSource {
         _presenter = presenter,
         _syncSharedConfig = syncSharedConfig,
         _onRemindersChange = onRemindersChange,
-        _logger = logger ?? Logger();
+        _logger = logger ?? Logger(),
+        _registrationRetryDelay = registrationRetryDelay;
 
   final PushMessaging _messaging;
   final PushApi _api;
@@ -62,6 +64,7 @@ class PushService implements InboxSource {
   final Future<void> Function()? _syncSharedConfig;
   final Future<void> Function()? _onRemindersChange;
   final Logger _logger;
+  final Duration _registrationRetryDelay;
   final List<StreamSubscription<Object>> _subscriptions = [];
   String? _registeredKey;
 
@@ -134,14 +137,11 @@ class PushService implements InboxSource {
     if (phone == null || registrationId == null) return;
     final key = '$phone|$registrationId';
     if (key == _registeredKey) return;
-    try {
-      await _api.registerDevice(
-          phone: phone, fid: registrationId, platform: platform);
+    if (await _sendRegistration(phone, registrationId)) {
       _registeredKey = key;
-    } catch (error) {
-      _logger
-          .w('No se pudo registrar el dispositivo para notificaciones: $error');
+      return;
     }
+    unawaited(_retryRegistration(phone, registrationId, key));
   }
 
   Future<void> handleForegroundMessage(PushMessage message) async {
@@ -258,6 +258,30 @@ class PushService implements InboxSource {
       await _messaging.register();
     } catch (error) {
       _logger.w('No se pudo registrar en Firebase Cloud Messaging: $error');
+    }
+  }
+
+  Future<void> _retryRegistration(
+      String phone, String registrationId, String key) async {
+    await Future<void>.delayed(_registrationRetryDelay);
+    if (key == _registeredKey) return;
+    final currentPhone = await _preferences.phone();
+    final currentId = await _preferences.registrationId();
+    if (key != '$currentPhone|$currentId') return;
+    if (await _sendRegistration(phone, registrationId)) {
+      _registeredKey = key;
+    }
+  }
+
+  Future<bool> _sendRegistration(String phone, String registrationId) async {
+    try {
+      await _api.registerDevice(
+          phone: phone, fid: registrationId, platform: platform);
+      return true;
+    } catch (error) {
+      _logger
+          .w('No se pudo registrar el dispositivo para notificaciones: $error');
+      return false;
     }
   }
 

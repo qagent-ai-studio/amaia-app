@@ -60,6 +60,7 @@ El teléfono viaja siempre en formato internacional, `+56912345678`, igual que e
 Comportamiento esperado:
 
 - La app lo envía al validar el teléfono, en cada arranque y cada vez que Firebase entrega un identificador nuevo. **Puede llegar repetido**: Amaia web debe tratarlo como una actualización (upsert) por teléfono.
+- Si un envío falla (sin conexión, respuesta fuera de `2xx` o sin respuesta en 15 segundos), la app lo reintenta **una sola vez**, 30 segundos después del fallo. Si el primer envío llegó al servidor pero la respuesta no volvió a la app, Amaia web recibe el mismo registro dos veces. Si el reintento también falla, el siguiente envío ocurre en el próximo arranque de la app o cuando Firebase entregue un identificador nuevo.
 - Un teléfono tiene un solo dispositivo activo: el último `fid` recibido reemplaza al anterior.
 - La app ya no genera tokens de registro de FCM: tiene activado el registro por FID (`firebase_messaging_installation_id_enabled` en Android y `FirebaseMessagingInstallationIdEnabled` en iOS). Amaia web no debe enviar con `message.token`.
 - Si FCM responde que el `fid` no está registrado (`UNREGISTERED`), la app fue desinstalada o el dispositivo perdió el registro. Amaia web puede usarlo como alarma técnica.
