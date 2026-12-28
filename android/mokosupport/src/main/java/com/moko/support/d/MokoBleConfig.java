@@ -34,6 +34,18 @@ final class MokoBleConfig extends MokoBleManager {
     private String mPassword = "";
     private final java.util.Queue<byte[]> initQueue = new java.util.LinkedList<>();
     private boolean initRunning = false;
+    private static final long CLICK_SUBSCRIPTION_PENDING_MAX_MS = 10000;
+    private volatile boolean clickSubscriptionPending = false;
+    private volatile long clickSubscriptionRequestedAt = 0;
+    private volatile long clickSubscriptionEnabledAt = 0;
+
+    public boolean isClickSubscriptionSettling(long windowMs) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (clickSubscriptionPending && now - clickSubscriptionRequestedAt < CLICK_SUBSCRIPTION_PENDING_MAX_MS) {
+            return true;
+        }
+        return clickSubscriptionEnabledAt > 0 && now - clickSubscriptionEnabledAt < windowMs;
+    }
 
     public void setPassword(String password) {
         this.mPassword = password != null ? password : "";
@@ -333,9 +345,16 @@ final class MokoBleConfig extends MokoBleManager {
             XLog.e("device to app : " + MokoUtils.bytesToHexString(value));
             mMokoResponseCallback.onCharacteristicChanged(clickEventCharacteristic, value);
         });
+        clickSubscriptionRequestedAt = android.os.SystemClock.elapsedRealtime();
+        clickSubscriptionPending = true;
         enableNotifications(clickEventCharacteristic).done(device -> {
+            clickSubscriptionEnabledAt = android.os.SystemClock.elapsedRealtime();
+            clickSubscriptionPending = false;
             android.util.Log.d("MkButtonSDK", "Click event notifications enabled - initialization complete");
             android.util.Log.d("MkButtonSDK", "Device ready. Connection will stay active with notifications.");
+        }).fail((device, status) -> {
+            clickSubscriptionPending = false;
+            android.util.Log.w("MkButtonSDK", "Click event notifications failed: " + status);
         }).enqueue();
     }
 

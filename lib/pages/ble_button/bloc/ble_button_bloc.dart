@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:amaia/services/alive/alive_ble_state.dart';
 import 'package:amaia/widgets/location_disclosure.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -82,7 +83,8 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
         final bluetoothConnectStatus =
             await Permission.bluetoothConnect.request();
 
-        if (!bluetoothScanStatus.isGranted || !bluetoothConnectStatus.isGranted) {
+        if (!bluetoothScanStatus.isGranted ||
+            !bluetoothConnectStatus.isGranted) {
           emit(const BleButtonError(
             message:
                 'Se requieren permisos de Bluetooth para escanear dispositivos',
@@ -114,7 +116,8 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
         }
         if (bluetoothStatus.isDenied) {
           emit(const BleButtonError(
-            message: 'Se requiere permiso de Bluetooth para escanear dispositivos',
+            message:
+                'Se requiere permiso de Bluetooth para escanear dispositivos',
           ));
           return;
         }
@@ -168,6 +171,7 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
       );
 
       await DeviceStorage.instance.saveDevice(savedDevice);
+      await recordBlePaired(event.mac);
     } on BleButtonException catch (e) {
       emit(BleButtonError(message: e.message));
     }
@@ -184,7 +188,6 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
     BatteryReadRequested event,
     Emitter<BleButtonState> emit,
   ) async {
-
     await _sendCommand(emit, () => _repo.readBattery());
   }
 
@@ -192,10 +195,7 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
     DeviceInfoReadRequested event,
     Emitter<BleButtonState> emit,
   ) async {
-
-    if (state is BleButtonConnected) {
-
-    }
+    if (state is BleButtonConnected) {}
   }
 
   Future<void> _onAdvIntervalUpdateRequested(
@@ -371,8 +371,13 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
         });
 
         const _dbKeys = {
-          'batteryPercent', 'deviceName', 'firmwareVersion',
-          'hardwareVersion', 'advIntervalMs', 'txPower', 'isPasswordEnabled',
+          'batteryPercent',
+          'deviceName',
+          'firmwareVersion',
+          'hardwareVersion',
+          'advIntervalMs',
+          'txPower',
+          'isPasswordEnabled',
         };
         final dbUpdate = Map.fromEntries(
           result.entries.where((e) => _dbKeys.contains(e.key)),
@@ -415,7 +420,6 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
     if (state is BleButtonScanning) {
       emit((state as BleButtonScanning).copyWith(savedDevices: savedDevices));
     } else {
-
       emit(BleButtonScanning(savedDevices: savedDevices));
     }
   }
@@ -427,9 +431,11 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
     emit(const BleButtonScanning(savedDevices: []));
 
     await DeviceStorage.instance.deleteDevice(event.mac);
+    await clearBleState(event.mac);
 
     try {
-      await _repo.removeDeviceFromBackgroundService(event.mac, clearConfig: true);
+      await _repo.removeDeviceFromBackgroundService(event.mac,
+          clearConfig: true);
     } catch (e) {
       print('Failed to remove device from background service: $e');
     }
@@ -476,16 +482,15 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
         await DeviceStorage.instance.insertPressLog(ButtonPressLog(
           mac: map['mac'] as String,
           deviceName: map['deviceName'] as String,
-          pressedAt: DateTime.fromMillisecondsSinceEpoch(
-              map['pressedAt'] as int),
+          pressedAt:
+              DateTime.fromMillisecondsSinceEpoch(map['pressedAt'] as int),
           batteryPercent: map['batteryPercent'] as int?,
         ));
       }
     } catch (_) {}
   }
 
-  Future<void> _ensureAllDevicesInBackground(
-      List<SavedDevice> devices) async {
+  Future<void> _ensureAllDevicesInBackground(List<SavedDevice> devices) async {
     for (final device in devices) {
       if (device.clickToOpenApp == 'disabled') continue;
       try {
@@ -499,7 +504,8 @@ class BleButtonBloc extends Bloc<BleButtonEvent, BleButtonState> {
   Future<void> _startDeviceInBackground(SavedDevice device) async {
     String? emergencyPhone;
     String? smsPhone;
-    if (device.buttonAction == 'call' || device.buttonAction == 'sms_and_call') {
+    if (device.buttonAction == 'call' ||
+        device.buttonAction == 'sms_and_call') {
       emergencyPhone = dotenv.env['RECIPIENTS_CALL_EMERGENCY'];
     }
     if (device.buttonAction == 'sms' || device.buttonAction == 'sms_and_call') {

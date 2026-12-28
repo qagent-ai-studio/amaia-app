@@ -16,7 +16,6 @@ class DeviceStorage {
     final existing = await getDeviceByMac(device.mac);
 
     if (existing != null) {
-
       await db.update(
         'devices',
         device.copyWith(id: existing.id).toMap(),
@@ -25,7 +24,6 @@ class DeviceStorage {
       );
       return existing.id!;
     } else {
-
       return await db.insert('devices', device.toMap());
     }
   }

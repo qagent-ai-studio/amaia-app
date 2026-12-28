@@ -32,11 +32,18 @@
     <application
         android:label="Amaia"
         android:name="${applicationName}"
+        android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher">
         <property
             android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
             android:value="true" />
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos_recordatorios" />
         <activity
             android:name=".MainActivity"
             android:screenOrientation="portrait"
@@ -70,6 +77,9 @@
             android:enabled="true"
             android:exported="false"
             tools:replace="android:enabled" />
+        <receiver
+            android:name=".alive.AliveAlarmReceiver"
+            android:exported="false" />
         <!-- Servicio BLE en foreground para MK Button -->
         <service
             android:name=".ble.MkButtonBackgroundService"

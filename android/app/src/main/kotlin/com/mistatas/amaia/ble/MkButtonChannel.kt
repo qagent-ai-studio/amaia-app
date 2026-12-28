@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import com.mistatas.amaia.alive.AliveSender
+import com.mistatas.amaia.alive.AliveStore
 import com.moko.ble.lib.MokoConstants
 import com.moko.ble.lib.event.ConnectStatusEvent
 import com.moko.ble.lib.event.OrderTaskResponseEvent
@@ -31,6 +33,7 @@ class MkButtonChannel(
 
     companion object {
         const val CHANNEL_NAME = "com.example.app/mk_button"
+        private const val CLICK_REPLAY_WINDOW_MS = 3_000L
     }
 
     private var scanner: MokoBleScanner? = null
@@ -38,7 +41,6 @@ class MkButtonChannel(
     private var isDeviceConnected = false
     private var pendingPassword: String = "123456"
     private var foregroundMac: String? = null
-    private var connectedAt: Long = 0
     private var lastButtonPressAt: Long = 0
     private var expectingConnect = false
     private var connectRetries = 0
@@ -380,6 +382,7 @@ class MkButtonChannel(
                     .remove("${mac}_password")
                     .remove("${mac}_batteryPercent")
                     .commit()
+                AliveStore.clear(context, mac)
             }
             MkButtonBackgroundService.foregroundMacs.remove(mac)
             MkButtonBackgroundService.removeDevice(context, mac, clearPrefs = clearConfig)
@@ -497,10 +500,12 @@ class MkButtonChannel(
             connectionTimeoutHandler.removeCallbacksAndMessages(null)
             expectingConnect = false
             isDeviceConnected = true
-            connectedAt = System.currentTimeMillis()
             val connectedMac = eventMac ?: foregroundMac
             if (connectedMac != null) {
                 MkButtonBackgroundService.foregroundMacs.add(connectedMac)
+                if (AliveStore.onConnected(context, connectedMac)) {
+                    AliveSender.sendAsync(context, AliveSender.BLE_CONNECTED)
+                }
             }
             if (connectedMac != null && !deviceActionConfigs.containsKey(connectedMac)) {
                 val prefs = context.getSharedPreferences("mk_button_config", Context.MODE_PRIVATE)
@@ -558,7 +563,10 @@ class MkButtonChannel(
                 return
             }
             isDeviceConnected = false
-            foregroundMac?.let { MkButtonBackgroundService.foregroundMacs.remove(it) }
+            foregroundMac?.let {
+                MkButtonBackgroundService.foregroundMacs.remove(it)
+                if (it !in MkButtonBackgroundService.pendingRemovals) AliveStore.onDisconnected(context, it)
+            }
             foregroundMac = null
         }
 
@@ -601,12 +609,14 @@ class MkButtonChannel(
                                 foregroundMac?.let { mac ->
                                     context.getSharedPreferences("mk_button_config", Context.MODE_PRIVATE)
                                         .edit().putInt("${mac}_batteryPercent", percent).apply()
+                                    AliveStore.onBattery(context, mac, percent)
                                 }
                             }
                         }
                         0x62 -> {
                             if (value.size >= 5) {
                                 map["batteryPercent"] = value[4].toInt() and 0xFF
+                                foregroundMac?.let { mac -> AliveStore.onBattery(context, mac, value[4].toInt() and 0xFF) }
                                 android.util.Log.d("MkButton", "Battery percent: ${value[4].toInt() and 0xFF}%")
                             }
                         }
@@ -645,11 +655,11 @@ class MkButtonChannel(
             else -> return
         }
 
-        val now = System.currentTimeMillis()
-        if (now - connectedAt < 5000) {
-            android.util.Log.d("MkButton", "Click ignored — within 5s cooldown after connect (${now - connectedAt} ms)")
+        if (DMokoSupport.getInstance().isClickSubscriptionSettling(CLICK_REPLAY_WINDOW_MS)) {
+            android.util.Log.d("MkButton", "Click ignored — click notifications just enabled")
             return
         }
+        val now = System.currentTimeMillis()
         if (now - lastButtonPressAt < 2000) {
             android.util.Log.d("MkButton", "Click ignored — duplicate within 2s (${now - lastButtonPressAt} ms)")
             return
@@ -657,6 +667,7 @@ class MkButtonChannel(
         lastButtonPressAt = now
 
         val mac = foregroundMac
+        mac?.let { AliveStore.onClick(context, it) }
         var config = if (mac != null) deviceActionConfigs[mac] else null
 
         if (config == null && mac != null) {

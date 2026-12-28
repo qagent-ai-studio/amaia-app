@@ -19,8 +19,7 @@ void main() {
         .thenAnswer((_) => const Stream.empty());
     when(() => repository.onButtonPress)
         .thenAnswer((_) => const Stream.empty());
-    when(() => repository.onTaskResult)
-        .thenAnswer((_) => const Stream.empty());
+    when(() => repository.onTaskResult).thenAnswer((_) => const Stream.empty());
   });
 
   group('BleButtonBloc', () {

@@ -1,3 +1,6 @@
+import 'package:amaia/widgets/app_dialog_actions.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
 class PasswordDialog extends StatefulWidget {
@@ -27,11 +30,12 @@ class _PasswordDialogState extends State<PasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: Colors.white,
+      scrollable: true,
+      backgroundColor: AppColors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text(
+      title: Text(
         'Cambiar contraseña',
-        style: TextStyle(color: Color(0xFF1E293B), fontWeight: FontWeight.w700),
+        style: AppTextStyles.titleSmall.copyWith(color: AppColors.textPrimary),
       ),
       content: Form(
         key: _formKey,
@@ -72,25 +76,32 @@ class _PasswordDialogState extends State<PasswordDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar', style: TextStyle(color: Color(0xFF64748B))),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0EA5E9),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-          onPressed: () {
-            if (_formKey.currentState!.validate()) {
-              Navigator.pop(context, {
-                'old': _oldController.text,
-                'new': _newController.text,
-              });
-            }
-          },
-          child: const Text('Guardar'),
+        AppDialogActions(
+          children: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancelar',
+                  style: AppTextStyles.bodyStrong
+                      .copyWith(color: AppColors.textSecondary)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.infoFill,
+                foregroundColor: AppColors.onFill,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () {
+                if (_formKey.currentState!.validate()) {
+                  Navigator.pop(context, {
+                    'old': _oldController.text,
+                    'new': _newController.text,
+                  });
+                }
+              },
+              child: const Text('Guardar'),
+            ),
+          ],
         ),
       ],
     );
@@ -118,23 +129,24 @@ class _PasswordField extends StatelessWidget {
       controller: controller,
       obscureText: !visible,
       validator: validator,
-      style: const TextStyle(color: Color(0xFF1E293B)),
+      style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Color(0xFF64748B)),
+        labelStyle: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
         filled: true,
-        fillColor: const Color(0xFFF0F2FA),
+        fillColor: AppColors.scaffold,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide.none,
         ),
-        errorStyle: const TextStyle(color: Color(0xFFF87171)),
+        errorStyle: AppTextStyles.secondary.copyWith(color: AppColors.danger),
         suffixIcon: IconButton(
           icon: Icon(
             visible ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-            color: const Color(0xFF94A3B8),
+            color: AppColors.textSecondary,
             size: 18,
           ),
+          tooltip: visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
           onPressed: onToggle,
         ),
       ),

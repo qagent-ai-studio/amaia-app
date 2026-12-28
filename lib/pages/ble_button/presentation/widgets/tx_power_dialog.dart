@@ -1,3 +1,6 @@
+import 'package:amaia/widgets/app_dialog_actions.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
@@ -23,11 +26,12 @@ class _TxPowerDialogState extends State<TxPowerDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF1E293B),
+      scrollable: true,
+      backgroundColor: AppColors.surfaceDark,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text(
+      title: Text(
         'Potencia de transmisión',
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+        style: AppTextStyles.titleSmall.copyWith(color: AppColors.onDark),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -36,28 +40,36 @@ class _TxPowerDialogState extends State<TxPowerDialog> {
               (level) => RadioListTile<TxPowerLevel>(
                 title: Text(
                   level.label,
-                  style: const TextStyle(color: Colors.white),
+                  style: AppTextStyles.body.copyWith(color: AppColors.onDark),
                 ),
                 value: level,
                 groupValue: _selected,
-                activeColor: const Color(0xFF38BDF8),
+                activeColor: AppColors.onDarkAccent,
                 onChanged: (v) => setState(() => _selected = v!),
               ),
             )
             .toList(),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar', style: TextStyle(color: Colors.white54)),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0EA5E9),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-          onPressed: () => Navigator.pop(context, _selected.value),
-          child: const Text('Guardar'),
+        AppDialogActions(
+          children: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancelar',
+                  style: AppTextStyles.bodyStrong
+                      .copyWith(color: AppColors.onDarkSecondary)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.infoFill,
+                foregroundColor: AppColors.onFill,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () => Navigator.pop(context, _selected.value),
+              child: const Text('Guardar'),
+            ),
+          ],
         ),
       ],
     );

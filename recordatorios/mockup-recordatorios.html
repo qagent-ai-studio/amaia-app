@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mis Recordatorios</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3EFEA; --surface:#FFFFFF; --ink:#26262E; --muted:#55556A; --line:#E2DBD3;
+  --pink:#BE2BC2; --pink-d:#93169A; --pink-s:#FBE8FB;
+  --blue:#1A78CC; --blue-s:#E3F0FC;
+  --purple:#7B4BD8; --green:#16824B; --green-s:#E2F4EA; --red:#C62828;
+}
+*{box-sizing:border-box}
+html{font-size:20px}
+html.big{font-size:24px}
+body{margin:0;font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+  background:linear-gradient(160deg,#EFE9F8 0%,#F3EFEA 60%);min-height:100vh;
+  display:flex;justify-content:center;align-items:flex-start;gap:40px;padding:28px 16px}
+
+/* ---------- Teléfono ---------- */
+.phone{width:400px;height:min(840px,calc(100vh - 56px));min-height:640px;background:var(--bg);border-radius:44px;
+  border:10px solid #1D1D24;box-shadow:0 30px 60px -20px rgba(60,30,90,.35);display:flex;flex-direction:column;overflow:hidden;position:relative;flex-shrink:0}
+.top{background:var(--surface);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);min-height:3.4rem;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.05rem}
+.brand .ico{width:2.1rem;height:2.1rem;border-radius:12px;background:linear-gradient(135deg,var(--pink),var(--purple));display:grid;place-items:center;color:#fff;font-size:1.1rem}
+.back{background:none;border:none;font:inherit;font-weight:800;color:var(--pink-d);font-size:1rem;min-height:2.6rem;padding:0 .4rem;cursor:pointer;border-radius:12px}
+.back:focus-visible,.btn:focus-visible,.choice:focus-visible{outline:4px solid #F5B6F7;outline-offset:2px}
+.stepinfo{font-weight:700;color:var(--muted);font-size:.85rem}
+.aplus{font:inherit;font-weight:900;font-size:.95rem;border:2px solid var(--line);background:#fff;border-radius:12px;min-width:2.6rem;min-height:2.4rem;cursor:pointer;color:var(--ink)}
+.aplus.on{background:var(--pink-s);border-color:var(--pink);color:var(--pink-d)}
+.progress{height:6px;background:#E8DFE8}
+.progress i{display:block;height:100%;background:var(--pink);border-radius:0 6px 6px 0;transition:width .3s}
+
+.content{flex:1;overflow-y:auto;padding:20px 18px 24px}
+.foot{padding:12px 18px 18px;background:var(--bg);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+
+/* ---------- Tipografía ---------- */
+.q{font-size:1.45rem;line-height:1.2;font-weight:900;margin:.2rem 0 .4rem}
+.hint{color:var(--muted);font-size:.95rem;margin:0 0 1rem;line-height:1.35}
+.hello .hi{font-size:1.6rem;font-weight:900}
+.hello .today{color:var(--muted);font-size:1rem;margin-top:2px}
+.sec{font-size:1.05rem;font-weight:900;margin:1.3rem 0 .6rem;display:flex;align-items:center;gap:8px}
+
+/* ---------- Botones ---------- */
+.btn{font:inherit;font-weight:800;border:none;border-radius:18px;min-height:3.3rem;padding:.6rem 1rem;font-size:1.05rem;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:.5rem;transition:transform .08s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--pink);color:#fff;box-shadow:0 4px 0 var(--pink-d)}
+.btn-primary:disabled{background:#D8CAD8;box-shadow:none;cursor:not-allowed}
+.btn-outline{background:#fff;color:var(--pink-d);border:3px solid var(--pink)}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 4px 0 #0E5E35}
+.btn-red{background:var(--red);color:#fff}
+.btn-xl{min-height:3.7rem;font-size:1.15rem}
+
+.choice{font:inherit;width:100%;text-align:left;background:#fff;border:3px solid var(--line);border-radius:22px;padding:1rem;display:flex;align-items:center;gap:14px;cursor:pointer;margin-bottom:12px;min-height:5rem;color:var(--ink)}
+.choice:hover{border-color:var(--pink)}
+.choice .ci{width:3.2rem;height:3.2rem;border-radius:16px;display:grid;place-items:center;font-size:1.7rem;flex-shrink:0;background:var(--pink-s)}
+.choice.blue .ci{background:var(--blue-s)}
+.choice.gray .ci{background:#EFEAE4}
+.choice b{display:block;font-size:1.15rem;font-weight:900}
+.choice span.s{display:block;color:var(--muted);font-size:.85rem;margin-top:2px;line-height:1.3}
+
+/* ---------- Campos ---------- */
+.field{width:100%;font:inherit;font-size:1.2rem;font-weight:700;padding:.8rem 1rem;border:3px solid var(--line);border-radius:16px;background:#fff;color:var(--ink)}
+textarea.field{min-height:7rem;resize:none;font-weight:600;font-size:1.05rem;line-height:1.4}
+.field:focus{outline:none;border-color:var(--pink)}
+
+.quick{display:flex;gap:10px;margin-bottom:12px}
+.chip{flex:1;font:inherit;font-weight:800;font-size:1rem;min-height:3rem;border-radius:14px;border:3px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.chips4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.chips4 .chip small{display:block;font-weight:700;font-size:.75rem;opacity:.85}
+
+/* Calendario */
+.cal{background:#fff;border-radius:18px;padding:12px;border:1px solid var(--line)}
+.cal-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:900;font-size:1.05rem;text-transform:capitalize}
+.cal-h button{width:2.6rem;height:2.6rem;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:1.1rem;cursor:pointer;font-weight:900;color:var(--pink-d)}
+.cal-h button:disabled{opacity:.3;cursor:not-allowed}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-g .dow{text-align:center;font-weight:800;color:var(--muted);font-size:.75rem;padding:4px 0}
+.cal-g button{aspect-ratio:1;border:none;border-radius:12px;background:var(--bg);font:inherit;font-weight:800;font-size:.95rem;cursor:pointer;color:var(--ink);padding:0}
+.cal-g button.today{box-shadow:inset 0 0 0 2px var(--pink)}
+.cal-g button.sel{background:var(--pink);color:#fff}
+.cal-g button:disabled{opacity:.28;cursor:not-allowed;background:transparent}
+.picked{margin-top:12px;background:var(--pink-s);color:var(--pink-d);border-radius:14px;padding:.7rem 1rem;font-weight:800;text-align:center}
+
+/* Hora */
+.time{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:6px}
+.tcol{display:flex;flex-direction:column;align-items:center;gap:8px}
+.tcol button{width:5.2rem;height:3rem;border-radius:16px;border:3px solid var(--pink);background:#fff;color:var(--pink-d);font-size:1.3rem;font-weight:900;cursor:pointer}
+.tval{font-size:3rem;font-weight:900;width:5.2rem;text-align:center;background:#fff;border-radius:16px;border:1px solid var(--line);padding:.2rem 0;font-variant-numeric:tabular-nums}
+.tcolon{font-size:2.6rem;font-weight:900}
+.tlabel{font-size:.75rem;font-weight:800;color:var(--muted)}
+
+/* Días */
+.days{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.day{font:inherit;font-weight:900;font-size:1.1rem;min-height:3.5rem;border-radius:16px;border:3px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px}
+.day.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.day:last-child{grid-column:1/-1}
+
+/* Tarjetas */
+.card{background:#fff;border-radius:20px;border:1px solid var(--line);padding:12px;display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.badge{flex-shrink:0;width:3.6rem;border-radius:14px;text-align:center;padding:.45rem 0;font-weight:900}
+.badge.date{background:var(--pink-s);color:var(--pink-d)}
+.badge.date .dn{display:block;font-size:1.5rem;line-height:1}
+.badge.date .dm{display:block;font-size:.72rem;letter-spacing:.06em;margin-top:2px}
+.badge.time{background:var(--blue-s);color:var(--blue);font-size:1.05rem;padding:.9rem 0}
+.cb{flex:1;min-width:0}
+.ct{font-weight:900;font-size:1.05rem;line-height:1.25}
+.cc{color:var(--muted);font-size:.85rem;margin-top:4px;line-height:1.35}
+.cm{font-weight:800;font-size:.9rem;margin-top:6px;color:var(--ink)}
+.pill{display:inline-block;background:var(--blue-s);color:var(--blue);border-radius:999px;padding:.15rem .6rem;font-size:.8rem;font-weight:900;margin-top:6px}
+.del{flex-shrink:0;width:2.5rem;height:2.5rem;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:1.05rem;cursor:pointer}
+.empty{background:#fff;border:2px dashed var(--line);border-radius:18px;padding:1rem;color:var(--muted);text-align:center;font-weight:700;font-size:.95rem}
+
+/* Confirmación */
+.summary{background:#fff;border-radius:22px;border:3px solid var(--line);padding:1.1rem}
+.summary .cat{display:inline-flex;gap:6px;align-items:center;background:var(--pink-s);color:var(--pink-d);font-weight:900;font-size:.85rem;border-radius:999px;padding:.25rem .7rem}
+.summary .st{font-size:1.4rem;font-weight:900;margin:.6rem 0 .2rem;line-height:1.2}
+.summary .sc{color:var(--muted);font-size:.95rem;line-height:1.4;margin-bottom:.4rem}
+.srow{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;padding:.6rem 0;border-top:1px solid var(--line)}
+.srow .e{font-size:1.3rem;width:1.8rem;text-align:center}
+
+.done{text-align:center;padding-top:10px}
+.done .check{width:5.5rem;height:5.5rem;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:3rem;margin:0 auto 12px;box-shadow:0 0 0 10px var(--green-s);animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.done h2{font-size:1.7rem;margin:.6rem 0 .3rem;font-weight:900}
+.done p{font-size:1.15rem;line-height:1.45;margin:0}
+.again{margin-top:1.6rem;padding-top:1.2rem;border-top:2px dashed var(--line);font-size:1.25rem;font-weight:900;text-align:center}
+
+/* Modal */
+.overlay{position:absolute;inset:0;background:rgba(20,10,30,.45);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:#fff;width:100%;border-radius:26px 26px 0 0;padding:1.3rem 18px 22px;display:flex;flex-direction:column;gap:10px}
+.sheet h3{margin:0 0 .4rem;font-size:1.3rem;font-weight:900;line-height:1.25}
+
+/* ---------- Notas del mockup ---------- */
+.notes{width:360px;font-size:15px;line-height:1.5;color:#3A3A48;padding-top:10px}
+.notes .tag{display:inline-block;background:var(--purple);color:#fff;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 12px}
+.notes h1{font-size:26px;margin:12px 0 4px;line-height:1.15;color:var(--ink)}
+.notes h4{margin:22px 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--pink-d)}
+.notes .box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin:4px 0}
+.notes code{background:var(--bg);border-radius:6px;padding:1px 6px;font-size:13px}
+
+@media (max-width:860px){.notes{display:none}}
+@media (max-width:520px){
+  body{padding:0;background:var(--bg)}
+  .phone{width:100%;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<div class="phone" id="app" aria-live="polite"></div>
+
+<aside class="notes">
+  <span class="tag">Mockup · MisTatas</span>
+  <h1>App de recordatorios para personas mayores</h1>
+  <p>Prototipo navegable. Todo se puede tocar: crea, confirma y borra recordatorios.</p>
+
+  <h4>¿Cómo resolvemos «Otra cosa»?</h4>
+  <div class="box">
+    No intentamos adivinar. Después del título se hace <b>una sola pregunta</b>:
+    <i>«¿Esto pasa una sola vez o se repite?»</i>, con ejemplos en cada botón.
+    <ul>
+      <li><b>Una sola vez</b> → sigue el flujo de cita (nota, fecha, hora).</li>
+      <li><b>Se repite</b> → sigue el flujo de medicamento (hora, días).</li>
+    </ul>
+  </div>
+
+  <h4>Datos que entrega cada flujo</h4>
+  <div class="box">
+    <b>Único:</b> <code>título</code> <code>comentario?</code> <code>fecha</code> <code>hora</code><br>
+    <b>Recurrente:</b> <code>título</code> <code>hora</code> <code>días[]</code>
+  </div>
+
+  <h4>Accesibilidad</h4>
+  <div class="box">
+    <ul>
+      <li>Texto base 20 px y botón <b>A+</b> para agrandar.</li>
+      <li>Botones de 66–74 px de alto, siempre abajo al alcance del pulgar.</li>
+      <li>Una pregunta por pantalla y «Paso X de N».</li>
+      <li>Fecha y hora sin teclado: calendario grande y botones ▲▼.</li>
+      <li>Siempre se confirma antes de guardar y luego se ofrece agendar otra cosa.</li>
+    </ul>
+  </div>
+</aside>
+
+<script>
+/* ===== Utilidades ===== */
+const D_CORTO=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const D_LARGO=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const D_PLURAL=['domingos','lunes','martes','miércoles','jueves','viernes','sábados'];
+const ORDEN=[1,2,3,4,5,6,0];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MES_C=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const CAT={medico:{icon:'🩺',label:'Visita al médico'},medicamento:{icon:'💊',label:'Medicamento'},otro:{icon:'📌',label:'Otra cosa'}};
+const TODOS=[0,1,2,3,4,5,6];
+
+const hoy=new Date(); hoy.setHours(0,0,0,0);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fCorta=s=>{const d=parse(s);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`};
+const fLarga=s=>{const d=parse(s);return `${D_LARGO[d.getDay()].toLowerCase()} ${d.getDate()} de ${MESES[d.getMonth()]}`};
+const joinY=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+const freqCorta=d=>d.length===7?'Todos los días':ORDEN.filter(i=>d.includes(i)).map(i=>D_CORTO[i]).join(', ');
+const freqFrase=d=>d.length===7?'todos los días':'los '+joinY(ORDEN.filter(i=>d.includes(i)).map(i=>D_PLURAL[i]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===== Datos de ejemplo ===== */
+let list=[
+  {id:1,cat:'medico',tipo:'unico',titulo:'Hora al Dr. Munizaga',comentario:'Recordar llevar los exámenes anteriores y sacar bono antes.',fecha:iso(addDays(hoy,4)),hora:'10:00'},
+  {id:2,cat:'medicamento',tipo:'recurrente',titulo:'Tomar Zopiclona',hora:'10:00',dias:[...TODOS]},
+  {id:3,cat:'medicamento',tipo:'recurrente',titulo:'Tomar Vitamina B2',hora:'15:00',dias:[1,3,5]},
+];
+
+/* ===== Estado ===== */
+const S={screen:'home',step:0,d:null,cal:null,toDel:null,saved:null,key:''};
+
+function flow(){
+  const d=S.d;
+  const rep=()=>['hora','frecuencia',...(d.todos===false?['dias']:[]),'confirmar'];
+  if(d.cat==='medico') return ['titulo','comentario','fecha','hora','confirmar'];
+  if(d.cat==='medicamento') return ['titulo',...rep()];
+  if(d.tipo==='unico') return ['titulo','tipoOtro','comentario','fecha','hora','confirmar'];
+  if(d.tipo==='recurrente') return ['titulo','tipoOtro',...rep()];
+  return ['titulo','tipoOtro','·','·','·','·'];
+}
+const titleOf=d=>{const t=d.titulo.trim();return d.cat==='medicamento'&&!/^tomar\b/i.test(t)?'Tomar '+t:t};
+
+/* ===== Navegación ===== */
+function go(screen){S.screen=screen;render()}
+function startNew(){S.d=null;go('categoria')}
+function pickCat(c){
+  S.d={cat:c,tipo:c==='medico'?'unico':c==='medicamento'?'recurrente':null,titulo:'',comentario:'',fecha:null,hora:null,todos:null,dias:[]};
+  S.step=0;S.cal=null;go('wizard');
+}
+function back(){
+  if(S.screen==='categoria') return go('home');
+  if(S.screen==='wizard'){ if(S.step===0) return go('categoria'); S.step--; render(); }
+}
+function next(){S.step++;render()}
+function nb(){const b=document.getElementById('nextBtn');if(b)b.disabled=!S.d.titulo.trim()}
+
+/* acciones de pasos */
+function setFecha(s){S.d.fecha=s;render()}
+function moveCal(n){const c=S.cal;S.cal=new Date(c.getFullYear(),c.getMonth()+n,1);render()}
+function setHora(h){S.d.hora=h;render()}
+function stepHora(part,dir){
+  let[h,m]=S.d.hora.split(':').map(Number);
+  if(part==='h') h=(h+dir+24)%24; else m=(m+dir*5+60)%60;
+  S.d.hora=`${pad(h)}:${pad(m)}`;render();
+}
+function setTodos(v){S.d.todos=v;S.d.dias=v?[...TODOS]:(S.d.dias.length===7?[]:S.d.dias);next()}
+function toggleDia(i){const a=S.d.dias;S.d.dias=a.includes(i)?a.filter(x=>x!==i):[...a,i];render()}
+function setTipo(t){S.d.tipo=t;S.d.todos=null;next()}
+function save(){
+  const d=S.d,item={id:Date.now(),cat:d.cat,tipo:d.tipo,titulo:titleOf(d),hora:d.hora};
+  if(d.tipo==='unico'){item.fecha=d.fecha;item.comentario=d.comentario.trim()}else{item.dias=[...d.dias]}
+  list.push(item);S.saved=item;go('listo');
+}
+function askDel(id){S.toDel=id;render()}
+function doDel(ok){if(ok)list=list.filter(x=>x.id!==S.toDel);S.toDel=null;render()}
+function toggleBig(){document.documentElement.classList.toggle('big');render()}
+
+/* ===== Componentes ===== */
+const nextBtn=(dis,label='Siguiente →')=>`<button id="nextBtn" class="btn btn-primary btn-xl" onclick="next()" ${dis?'disabled':''}>${label}</button>`;
+
+function topbar(){
+  const big=document.documentElement.classList.contains('big');
+  const aplus=`<button class="aplus ${big?'on':''}" onclick="toggleBig()" aria-label="Agrandar letra">A+</button>`;
+  if(S.screen==='home'||S.screen==='listo')
+    return `<div class="top"><div class="brand"><span class="ico">🔔</span>Mis Recordatorios</div>${aplus}</div>`;
+  if(S.screen==='categoria')
+    return `<div class="top"><button class="back" onclick="back()">← Volver</button>${aplus}</div>`;
+  const f=flow(),n=f.length,i=S.step+1;
+  return `<div class="top"><button class="back" onclick="back()">← Volver</button><span class="stepinfo">Paso ${i} de ${n}</span>${aplus}</div>
+          <div class="progress"><i style="width:${(i/n)*100}%"></i></div>`;
+}
+
+function cardUnico(r){
+  const d=parse(r.fecha);
+  return `<div class="card">
+    <div class="badge date"><span class="dn">${d.getDate()}</span><span class="dm">${MES_C[d.getMonth()]}</span></div>
+    <div class="cb"><div class="ct">${CAT[r.cat].icon} ${esc(r.titulo)}</div>
+      ${r.comentario?`<div class="cc">${esc(r.comentario)}</div>`:''}
+      <div class="cm">🕙 ${r.hora} · ${cap(fLarga(r.fecha))}</div></div>
+    <button class="del" onclick="askDel(${r.id})" aria-label="Borrar">🗑️</button></div>`;
+}
+function cardRec(r){
+  return `<div class="card">
+    <div class="badge time">${r.hora}</div>
+    <div class="cb"><div class="ct">${CAT[r.cat].icon} ${esc(r.titulo)}</div><span class="pill">🔁 ${freqCorta(r.dias)}</span></div>
+    <button class="del" onclick="askDel(${r.id})" aria-label="Borrar">🗑️</button></div>`;
+}
+
+function calendar(){
+  const d=S.d;
+  if(!S.cal){const b=d.fecha?parse(d.fecha):hoy;S.cal=new Date(b.getFullYear(),b.getMonth(),1)}
+  const c=S.cal,y=c.getFullYear(),m=c.getMonth();
+  const first=(new Date(y,m,1).getDay()+6)%7, days=new Date(y,m+1,0).getDate();
+  const canPrev=y>hoy.getFullYear()||(y===hoy.getFullYear()&&m>hoy.getMonth());
+  let g=['L','M','M','J','V','S','D'].map(x=>`<div class="dow">${x}</div>`).join('');
+  for(let i=0;i<first;i++) g+='<div></div>';
+  for(let n=1;n<=days;n++){
+    const dt=new Date(y,m,n),s=iso(dt),past=dt<hoy;
+    const cls=[s===iso(hoy)?'today':'',s===d.fecha?'sel':''].join(' ');
+    g+=`<button class="${cls}" ${past?'disabled':''} onclick="setFecha('${s}')" aria-label="${fLarga(s)}">${n}</button>`;
+  }
+  return `<div class="cal"><div class="cal-h"><button onclick="moveCal(-1)" ${canPrev?'':'disabled'} aria-label="Mes anterior">◀</button>
+    <span>${MESES[m]} ${y}</span><button onclick="moveCal(1)" aria-label="Mes siguiente">▶</button></div><div class="cal-g">${g}</div></div>`;
+}
+
+/* ===== Pantallas ===== */
+function screenHome(){
+  const unicos=list.filter(r=>r.tipo==='unico').sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+  const recs=list.filter(r=>r.tipo==='recurrente').sort((a,b)=>a.hora.localeCompare(b.hora));
+  return {body:`<div class="hello"><div class="hi">¡Hola! 👋</div><div class="today">Hoy es ${fLarga(iso(hoy))}</div></div>
+    <h3 class="sec">📅 Citas y fechas importantes</h3>
+    ${unicos.length?unicos.map(cardUnico).join(''):'<div class="empty">No tienes citas agendadas</div>'}
+    <h3 class="sec">🔁 Lo que se repite</h3>
+    ${recs.length?recs.map(cardRec).join(''):'<div class="empty">No tienes recordatorios que se repitan</div>'}`,
+    foot:`<button class="btn btn-primary btn-xl" onclick="startNew()">＋ Agregar recordatorio</button>`};
+}
+
+function screenCategoria(){
+  return {body:`<h2 class="q">¿Qué quieres recordar?</h2><p class="hint">Toca una opción.</p>
+    <button class="choice" onclick="pickCat('medico')"><span class="ci">🩺</span><span><b>Visita al médico</b><span class="s">Una cita, un examen, un control</span></span></button>
+    <button class="choice blue" onclick="pickCat('medicamento')"><span class="ci">💊</span><span><b>Medicamento</b><span class="s">Una pastilla, un remedio, unas gotas</span></span></button>
+    <button class="choice gray" onclick="pickCat('otro')"><span class="ci">📌</span><span><b>Otra cosa</b><span class="s">Un trámite, un cumpleaños, regar las plantas…</span></span></button>`};
+}
+
+function stepTitulo(){
+  const d=S.d,q={medico:['¿Cómo se llama tu cita?','Por ejemplo: Hora al Dr. Munizaga'],
+    medicamento:['¿Qué medicamento te tienes que tomar?','Por ejemplo: Zopiclona'],
+    otro:['¿Qué quieres recordar?','Por ejemplo: Pagar la cuenta de la luz']}[d.cat];
+  return {body:`<h2 class="q">${q[0]}</h2><p class="hint">${q[1]}</p>
+    <input id="f" class="field" autocomplete="off" value="${esc(d.titulo)}" placeholder="Escribe aquí"
+      oninput="S.d.titulo=this.value;nb()" onkeydown="if(event.key==='Enter'&&this.value.trim())next()">`,
+    foot:nextBtn(!d.titulo.trim()),focus:true};
+}
+
+function stepComentario(){
+  return {body:`<h2 class="q">¿Quieres anotar algo para no olvidarlo?</h2>
+    <p class="hint">Por ejemplo: llevar los exámenes anteriores y sacar bono antes. <b>Es opcional.</b></p>
+    <textarea id="f" class="field" placeholder="Escribe tu nota aquí" oninput="S.d.comentario=this.value">${esc(S.d.comentario)}</textarea>`,
+    foot:`${nextBtn(false)}<button class="btn btn-outline" onclick="S.d.comentario='';next()">No necesito nota</button>`};
+}
+
+function stepFecha(){
+  const d=S.d,h=iso(hoy),m=iso(addDays(hoy,1));
+  return {body:`<h2 class="q">¿Qué día es?</h2>
+    <div class="quick"><button class="chip ${d.fecha===h?'on':''}" onclick="S.cal=null;setFecha('${h}')">Hoy</button>
+      <button class="chip ${d.fecha===m?'on':''}" onclick="S.cal=null;setFecha('${m}')">Mañana</button></div>
+    ${calendar()}
+    ${d.fecha?`<div class="picked">Elegiste el ${fLarga(d.fecha)}</div>`:''}`,
+    foot:nextBtn(!d.fecha)};
+}
+
+function stepHora(){
+  const d=S.d; if(!d.hora) d.hora=d.cat==='medicamento'?'08:00':'10:00';
+  const [h,m]=d.hora.split(':');
+  const q=d.tipo==='recurrente'?(d.cat==='medicamento'?'¿A qué hora te lo tienes que tomar?':'¿A qué hora te lo recuerdo?'):'¿A qué hora es?';
+  const qc=[['08:00','Mañana'],['12:00','Mediodía'],['15:00','Tarde'],['21:00','Noche']]
+    .map(([v,l])=>`<button class="chip ${d.hora===v?'on':''}" onclick="setHora('${v}')">${v}<small>${l}</small></button>`).join('');
+  return {body:`<h2 class="q">${q}</h2><p class="hint">Usa las flechas o toca una hora rápida.</p>
+    <div class="time">
+      <div class="tcol"><button onclick="stepHora('h',1)" aria-label="Subir hora">▲</button><div class="tval">${h}</div><button onclick="stepHora('h',-1)" aria-label="Bajar hora">▼</button><span class="tlabel">HORA</span></div>
+      <div class="tcolon">:</div>
+      <div class="tcol"><button onclick="stepHora('m',1)" aria-label="Subir minutos">▲</button><div class="tval">${m}</div><button onclick="stepHora('m',-1)" aria-label="Bajar minutos">▼</button><span class="tlabel">MINUTOS</span></div>
+    </div>
+    <div class="chips4">${qc}</div>`,
+    foot:nextBtn(false)};
+}
+
+function stepFrecuencia(){
+  const q=S.d.cat==='medicamento'?'¿Te lo tomas todos los días?':'¿Se repite todos los días?';
+  return {body:`<h2 class="q">${q}</h2><p class="hint">Toca una opción.</p>
+    <button class="choice blue" onclick="setTodos(true)"><span class="ci">📆</span><span><b>Sí, todos los días</b></span></button>
+    <button class="choice gray" onclick="setTodos(false)"><span class="ci">✋</span><span><b>No, solo algunos días</b><span class="s">Te preguntaré cuáles</span></span></button>`};
+}
+
+function stepDias(){
+  const d=S.d;
+  const btns=ORDEN.map(i=>`<button class="day ${d.dias.includes(i)?'on':''}" onclick="toggleDia(${i})" aria-pressed="${d.dias.includes(i)}">${d.dias.includes(i)?'✓ ':''}${D_LARGO[i]}</button>`).join('');
+  return {body:`<h2 class="q">¿Qué días?</h2><p class="hint">Toca todos los días que correspondan.</p><div class="days">${btns}</div>
+    ${d.dias.length?`<div class="picked" style="background:var(--blue-s);color:var(--blue)">${cap(freqFrase(d.dias))}</div>`:''}`,
+    foot:nextBtn(!d.dias.length)};
+}
+
+function stepTipoOtro(){
+  return {body:`<h2 class="q">¿Esto pasa una sola vez o se repite?</h2><p class="hint">Toca una opción.</p>
+    <button class="choice" onclick="setTipo('unico')"><span class="ci">📅</span><span><b>Una sola vez</b><span class="s">Ej: pagar un trámite, un cumpleaños, una reunión</span></span></button>
+    <button class="choice blue" onclick="setTipo('recurrente')"><span class="ci">🔁</span><span><b>Se repite</b><span class="s">Ej: regar las plantas, sacar la basura, llamar a mi hija</span></span></button>`};
+}
+
+function stepConfirmar(){
+  const d=S.d,c=CAT[d.cat];
+  const rows=d.tipo==='unico'
+    ?`<div class="srow"><span class="e">📅</span>${cap(fLarga(d.fecha))} ${parse(d.fecha).getFullYear()}</div><div class="srow"><span class="e">🕙</span>${d.hora} hrs</div>`
+    :`<div class="srow"><span class="e">🔁</span>${freqCorta(d.dias)}</div><div class="srow"><span class="e">🕙</span>${d.hora} hrs</div>`;
+  return {body:`<h2 class="q">¿Está todo bien?</h2><p class="hint">Revisa antes de guardar.</p>
+    <div class="summary"><span class="cat">${c.icon} ${c.label}</span>
+      <div class="st">${esc(titleOf(d))}</div>
+      ${d.tipo==='unico'&&d.comentario.trim()?`<div class="sc">${esc(d.comentario)}</div>`:''}
+      ${rows}</div>`,
+    foot:`<button class="btn btn-green btn-xl" onclick="save()">✓ Sí, guardar</button>
+          <button class="btn btn-outline" onclick="S.step=0;render()">✎ Quiero cambiar algo</button>`};
+}
+
+function screenListo(){
+  const r=S.saved,t=`«${esc(r.titulo)}»`;
+  const msg=r.tipo==='unico'
+    ?`El <b>${fCorta(r.fecha)}</b> a las <b>${r.hora}</b> te voy a recordar ${r.cat==='medico'?'tu cita al médico':''}: ${t}`
+    :`${cap(freqFrase(r.dias))} a las <b>${r.hora}</b> te voy a recordar: ${t}`;
+  return {body:`<div class="done"><div class="check">✓</div><h2>¡Listo!</h2><p>${msg}</p></div>
+    <div class="again">¿Quieres agendar otra cosa?</div>`,
+    foot:`<button class="btn btn-primary btn-xl" onclick="startNew()">Sí, agendar otra cosa</button>
+          <button class="btn btn-outline" onclick="go('home')">No, ver mis recordatorios</button>`};
+}
+
+const STEPS={titulo:stepTitulo,comentario:stepComentario,fecha:stepFecha,hora:stepHora,frecuencia:stepFrecuencia,dias:stepDias,tipoOtro:stepTipoOtro,confirmar:stepConfirmar};
+
+/* ===== Render ===== */
+function render(){
+  let v,key=S.screen;
+  if(S.screen==='home') v=screenHome();
+  else if(S.screen==='categoria') v=screenCategoria();
+  else if(S.screen==='listo') v=screenListo();
+  else {const s=flow()[S.step];key+=':'+S.step+':'+s;v=STEPS[s]();}
+  const app=document.getElementById('app');
+  const prev=document.getElementById('content'),keep=key===S.key&&prev?prev.scrollTop:0;
+  const del=S.toDel!=null?list.find(x=>x.id===S.toDel):null;
+  app.innerHTML=topbar()+`<div class="content" id="content">${v.body}</div>`+(v.foot?`<div class="foot">${v.foot}</div>`:'')
+    +(del?`<div class="overlay" onclick="if(event.target===this)doDel(false)"><div class="sheet"><h3>¿Borrar «${esc(del.titulo)}»?</h3>
+      <button class="btn btn-red btn-xl" onclick="doDel(true)">Sí, borrar</button><button class="btn btn-outline" onclick="doDel(false)">No, dejarlo</button></div></div>`:'');
+  document.getElementById('content').scrollTop=keep;
+  if(v.focus&&key!==S.key){const f=document.getElementById('f');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}}
+  S.key=key;
+}
+render();
+</script>
+</body>
+</html>

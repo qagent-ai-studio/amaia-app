@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "233097540816",
+    "project_id": "amaia-9e088",
+    "storage_bucket": "amaia-9e088.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:233097540816:android:63dbc13720007f21229ad5",
+        "android_client_info": {
+          "package_name": "cl.mistatas.amaia"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9v-i8o-gbr2l6aiYA3VE2300wQP27S7I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

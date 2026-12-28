@@ -25,8 +25,7 @@ class ButtonPressLog {
         id: map['id'] as int?,
         mac: map['mac'] as String,
         deviceName: map['deviceName'] as String,
-        pressedAt:
-            DateTime.fromMillisecondsSinceEpoch(map['pressedAt'] as int),
+        pressedAt: DateTime.fromMillisecondsSinceEpoch(map['pressedAt'] as int),
         batteryPercent: map['batteryPercent'] as int?,
       );
 }

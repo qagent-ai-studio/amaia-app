@@ -1,10 +1,17 @@
+import 'package:amaia/widgets/app_dialog_actions.dart';
 import 'package:amaia/services/background-service.dart';
 import 'package:amaia/services/call-service.dart';
 import 'package:amaia/services/geolocation-service.dart';
 import 'package:amaia/services/sms-service.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_localizations.dart';
+import 'package:amaia/theme/app_text_styles.dart';
+import 'package:amaia/theme/app_theme.dart';
+import 'package:amaia/widgets/app_logo.dart';
+import 'package:amaia/widgets/version_label.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'dart:io' show Platform;
 
 class InfoPage extends StatelessWidget {
   const InfoPage({super.key});
@@ -13,9 +20,11 @@ class InfoPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
+      builder: AppTheme.builder,
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: const Scaffold(
         body: SafeArea(child: _Info()),
       ),
@@ -37,7 +46,8 @@ class _InfoState extends State<_Info> {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: type == 'success' ? Colors.green : Colors.red,
+          backgroundColor:
+              type == 'success' ? AppColors.successFill : AppColors.dangerFill,
           content: Text(msg),
           duration: const Duration(milliseconds: 5000),
           width: 280.0, // Width of the SnackBar.
@@ -80,21 +90,26 @@ class _InfoState extends State<_Info> {
       if (context.mounted) {
         showDialog<String>(
             context: context,
+            barrierLabel: 'Cerrar',
             builder: (BuildContext context) => AlertDialog(
+                  scrollable: true,
                   title: const Text('Validador de Permiso'),
                   content: Text('$origin: $statusOrigin'),
-                  actions: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, 'OK'),
-                      child: const Text('Cerrar'),
+                  actions: [
+                    AppDialogActions(
+                      children: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, 'OK'),
+                          child: const Text('Cerrar'),
+                        ),
+                      ],
                     ),
                   ],
                 ));
       }
     } catch (error) {
       _alertSnackBar(
-          type: 'error',
-          msg: error is String ? error : 'Permiso denegado!');
+          type: 'error', msg: error is String ? error : 'Permiso denegado!');
     }
   }
 
@@ -110,13 +125,19 @@ class _InfoState extends State<_Info> {
       if (context.mounted) {
         showDialog<String>(
             context: context,
+            barrierLabel: 'Cerrar',
             builder: (BuildContext context) => AlertDialog(
+                  scrollable: true,
                   title: const Text('Resultado de verificación'),
                   content: Text(check),
-                  actions: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, 'OK'),
-                      child: const Text('Cerrar'),
+                  actions: [
+                    AppDialogActions(
+                      children: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, 'OK'),
+                          child: const Text('Cerrar'),
+                        ),
+                      ],
                     ),
                   ],
                 ));
@@ -148,281 +169,199 @@ class _InfoState extends State<_Info> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-            colors: [
-              Color.fromRGBO(255, 255, 255, 1),
-              Color.fromRGBO(219, 220, 243, 2.0)
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            tileMode: TileMode.clamp),
-      ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: AppColors.pageGradient),
       child: Padding(
-          padding: const EdgeInsets.fromLTRB(10.0, 40.0, 10, 20),
-          child: ListView(
-            children: <Widget>[
-              Image.asset('assets/logo/logo.png', height: 20),
-              const SizedBox(height: 10),
-              Text.rich(
-                  textAlign: TextAlign.center,
-                  TextSpan(
-                    children: <TextSpan>[
-                      const TextSpan(
-                          text: 'V',
-                          style: TextStyle(
-                              color: Colors.black45,
-                              fontSize: 15,
-                              letterSpacing: -0.2)),
-                      TextSpan(
-                          text: dotenv.env['VERSION'] as String,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Color.fromRGBO(120, 2, 197, 1),
-                          ))
-                    ],
-                  )),
-              const SizedBox(height: 20),
-              const ListTile(
-                contentPadding: EdgeInsets.fromLTRB(15, 10, 25, 0),
-                subtitle: Text(
-                  'Somos Mistatas, empresa líder en seguridad para las personas mayores. Te presentamos nuestra app AMAIA, la cual te contacta con toda tu red de apoyo frente a emergencias.',
-                  textAlign: TextAlign.justify,
-                ),
+        padding: const EdgeInsets.fromLTRB(10, 40, 10, 20),
+        child: ListView(
+          children: <Widget>[
+            const AppLogo(),
+            const SizedBox(height: 10),
+            const VersionLabel(),
+            const SizedBox(height: 20),
+            ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(15, 10, 25, 0),
+              subtitle: Text(
+                'Somos Mistatas, empresa líder en seguridad para las personas mayores. Te presentamos nuestra app AMAIA, la cual te contacta con toda tu red de apoyo frente a emergencias.',
+                textAlign: AppTheme.paragraphAlign(context),
               ),
-              cardExecutive(),
-              cardPermissions(),
-              cardCheckLocation()
-            ],
-          )),
-    );
-  }
-
-  Card cardExecutive() {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: const EdgeInsets.all(15),
-      elevation: 5,
-      color: const Color.fromRGBO(105, 81, 193, 1.0),
-      child: Column(
-        children: <Widget>[
-          const ListTile(
-            contentPadding: EdgeInsets.fromLTRB(15, 10, 25, 0),
-            title: Text('Para hablar con un ejecutivo',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    letterSpacing: -0.5,
-                    fontWeight: FontWeight.bold)),
-            subtitle: Text(
-                'Para diferentes consultas, debe llamar al 32 2800 410 o al +56 9 5421 9767.',
-                style: TextStyle(color: Colors.white)),
-            leading: Icon(
-              Icons.call,
-              color: Colors.white,
             ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: <Widget>[
-              TextButton(
-                style: ButtonStyle(
-                  foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
-                ),
-                onPressed: () {
-                  _callExecutive();
-                },
-                child: const Text('Llamar'),
-              ),
-            ],
-          )
-        ],
+            cardExecutive(),
+            cardPermissions(),
+            cardCheckLocation(),
+          ],
+        ),
       ),
     );
   }
 
-  Card cardPermissions() {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: const EdgeInsets.all(15),
-      elevation: 5,
-      color: const Color.fromRGBO(0, 191, 238, 1),
-      child: Column(
-        children: <Widget>[
-          ListTile(
-            contentPadding: const EdgeInsets.fromLTRB(15, 10, 25, 0),
-            title: const Text('Permisos requeridos',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    letterSpacing: -0.5,
-                    fontWeight: FontWeight.bold)),
-            subtitle: Platform.isAndroid
-                ? const Text(
-                    'Esta aplicación, requiere de los permisos de Llamada, SMS y Geolocalización. Si no los tiene autorizados, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar los permisos y autorizarlos',
-                    style: TextStyle(color: Colors.white))
-                : const Text(
-                    'Esta aplicación, requiere del permiso de Geolocalización. Si no lo tiene autorizado, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar el permiso y autorizarlo',
-                    style: TextStyle(color: Colors.white)),
-            leading: const Icon(
-              Icons.settings,
-              color: Colors.white,
-            ),
+  Widget cardExecutive() {
+    final showIcon = MediaQuery.textScaleFactorOf(context) < 2.0;
+    return _infoCard(
+      color: AppColors.brandFill,
+      icon: Icons.call,
+      title: 'Para hablar con un ejecutivo',
+      subtitle:
+          'Para diferentes consultas, debe llamar al 32 2800 410 o al +56 9 5421 9767.',
+      actions: [
+        _cardTextButton(label: 'Llamar', onPressed: _callExecutive),
+      ],
+      showIcon: showIcon,
+    );
+  }
+
+  Widget cardPermissions() {
+    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+    final showIcon = MediaQuery.textScaleFactorOf(context) < 2.0;
+    return _infoCard(
+      color: AppColors.infoFill,
+      icon: Icons.settings,
+      title: 'Permisos requeridos',
+      subtitle: isAndroid
+          ? 'Esta aplicación, requiere de los permisos de Llamada, SMS y Geolocalización. Si no los tiene autorizados, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar los permisos y autorizarlos'
+          : 'Esta aplicación, requiere del permiso de Geolocalización. Si no lo tiene autorizado, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar el permiso y autorizarlo',
+      alignment:
+          isAndroid ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
+      actions: [
+        if (isAndroid)
+          _cardTextButton(
+              label: 'Llamada', onPressed: () => _showMyDialog('CALL')),
+        _cardTextButton(
+            label: 'Geolocalización', onPressed: () => _showMyDialog('GEO')),
+        if (isAndroid)
+          _cardTextButton(label: 'SMS', onPressed: () => _showMyDialog('SMS')),
+      ],
+      showIcon: showIcon,
+    );
+  }
+
+  Widget cardCheckLocation() {
+    final showIcon = MediaQuery.textScaleFactorOf(context) < 2.0;
+    return _infoCard(
+      color: AppColors.successFill,
+      icon: Icons.location_pin,
+      title: 'Verificar Geolocalización',
+      subtitle:
+          'Prueba la geolocalización de tu dispositivo para calibrar proximidad.',
+      actions: [
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            elevation: 6,
           ),
-          Row(
-            mainAxisAlignment: Platform.isAndroid
-                ? MainAxisAlignment.spaceBetween
-                : MainAxisAlignment.end,
+          onPressed: statusSendLocation ? null : _checkCurrentLocation,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              if (Platform.isAndroid)
-                TextButton(
-                  style: ButtonStyle(
-                    foregroundColor:
-                        WidgetStateProperty.all<Color>(Colors.white),
+              if (statusSendLocation)
+                const SizedBox.square(
+                  dimension: 20,
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.onFill),
                   ),
-                  onPressed: () {
-                    _showMyDialog('CALL');
-                  },
-                  child: const Text('Llamada'),
                 ),
-              TextButton(
-                style: ButtonStyle(
-                  foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  !statusSendLocation ? 'Verificar' : 'Verificando ...',
+                  textAlign: TextAlign.right,
+                  style: AppTextStyles.bodyStrong
+                      .copyWith(color: AppColors.onFill),
                 ),
-                onPressed: () {
-                  _showMyDialog('GEO');
-                },
-                child: const Text('Geolocalización'),
               ),
-              if (Platform.isAndroid)
-                TextButton(
-                  style: ButtonStyle(
-                    foregroundColor:
-                        WidgetStateProperty.all<Color>(Colors.white),
-                  ),
-                  onPressed: () {
-                    _showMyDialog('SMS');
-                  },
-                  child: const Text('SMS'),
-                ),
             ],
-          )
+          ),
+        ),
+      ],
+      showIcon: showIcon,
+    );
+  }
+
+  Widget cardBackground() {
+    return _infoCard(
+      color: AppColors.infoFill,
+      icon: Icons.settings,
+      title: 'Permisos requeridos',
+      subtitle:
+          'Esta aplicación, requiere de los permisos de Llamada, SMS y Geolocalización. Si no los tiene autorizados, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar los permisos y autorizarlos',
+      alignment: MainAxisAlignment.spaceBetween,
+      actions: [
+        _cardTextButton(
+          label: 'Quitar optimización',
+          onPressed: _checkdisableBatteryOptimization,
+        ),
+        _cardTextButton(label: 'Tareas activas', onPressed: _activeTask),
+      ],
+    );
+  }
+
+  Widget _infoCard({
+    required Color color,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required List<Widget> actions,
+    MainAxisAlignment alignment = MainAxisAlignment.end,
+    bool showIcon = true,
+  }) {
+    // Los textos (título + subtítulo) SIEMPRE se muestran.
+    // Solo el ícono se oculta al zoom 200%+ para evitar redundancia.
+    final showLeadingIcon =
+        showIcon && MediaQuery.textScaleFactorOf(context) < 2.0;
+
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      margin: const EdgeInsets.all(15),
+      elevation: 5,
+      color: color,
+      child: Column(
+        children: [
+          // ListTile SEMPRE visible con sus textos
+          MergeSemantics(
+            child: ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(15, 10, 25, 0),
+              title: Text(
+                title,
+                style:
+                    AppTextStyles.titleSmall.copyWith(color: AppColors.onFill),
+              ),
+              subtitle: Text(
+                subtitle,
+                style: AppTextStyles.body.copyWith(color: AppColors.onFill),
+              ),
+              // Solo el ícono lateral cambia según zoom
+              leading:
+                  showLeadingIcon ? Icon(icon, color: AppColors.onFill) : null,
+            ),
+          ),
+          // Botones: en fila horizontal (zoom normal) o columna (zoom 200%+)
+          SizedBox(
+            width: double.infinity,
+            child: MediaQuery.textScaleFactorOf(context) < 2.0
+                ? OverflowBar(
+                    alignment: alignment,
+                    overflowAlignment: OverflowBarAlignment.center,
+                    children: actions,
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: actions,
+                  ),
+          ),
         ],
       ),
     );
   }
 
-  Card cardCheckLocation() {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: const EdgeInsets.all(15),
-      elevation: 5,
-      color: const Color.fromRGBO(21, 163, 61, 1.0),
-      child: Column(
-        children: <Widget>[
-          const ListTile(
-            contentPadding: EdgeInsets.fromLTRB(15, 10, 25, 0),
-            title: Text('Verificar Geolocalización',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    letterSpacing: -0.5,
-                    fontWeight: FontWeight.bold)),
-            subtitle: Text(
-                'Prueba la geolocalización de tu dispositivo para calibrar proximidad.',
-                style: TextStyle(color: Colors.white)),
-            leading: Icon(
-              Icons.location_pin,
-              color: Colors.white,
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: <Widget>[
-              ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors
-                        .transparent, //specify the button's elevation color
-                    elevation: 6.0, //buttons Material shadow
-                  ),
-                  onPressed: statusSendLocation
-                      ? null
-                      : () {
-                          _checkCurrentLocation();
-                        },
-                  child: Row(children: <Widget>[
-                    if (statusSendLocation)
-                      const SizedBox(
-                        height: 20.0,
-                        width: 20.0,
-                        child: Center(
-                            child:
-                                CircularProgressIndicator(color: Colors.white)),
-                      ),
-                    const SizedBox(width: 10),
-                    Text(!statusSendLocation ? 'Verificar' : 'Verificando ...',
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(color: Colors.white)),
-                  ])),
-            ],
-          )
-        ],
-      ),
-    );
-  }
-
-  Card cardBackground() {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: const EdgeInsets.all(15),
-      elevation: 5,
-      color: const Color.fromRGBO(0, 191, 238, 1),
-      child: Column(
-        children: <Widget>[
-          const ListTile(
-            contentPadding: EdgeInsets.fromLTRB(15, 10, 25, 0),
-            title: Text('Permisos requeridos',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    letterSpacing: -0.5,
-                    fontWeight: FontWeight.bold)),
-            subtitle: Text(
-                'Esta aplicación, requiere de los permisos de Llamada, SMS y Geolocalización. Si no los tiene autorizados, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar los permisos y autorizarlos',
-                style: TextStyle(color: Colors.white)),
-            leading: Icon(
-              Icons.settings,
-              color: Colors.white,
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              TextButton(
-                style: ButtonStyle(
-                  foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
-                ),
-                onPressed: () {
-                  _checkdisableBatteryOptimization();
-                },
-                child: const Text('Quitar optimización'),
-              ),
-              TextButton(
-                style: ButtonStyle(
-                  foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
-                ),
-                onPressed: () {
-                  _activeTask();
-                },
-                child: const Text('Tareas activas'),
-              ),
-            ],
-          )
-        ],
-      ),
+  Widget _cardTextButton({
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return TextButton(
+      style: TextButton.styleFrom(foregroundColor: AppColors.onFill),
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 }

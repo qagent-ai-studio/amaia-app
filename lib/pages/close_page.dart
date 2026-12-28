@@ -3,8 +3,13 @@ import 'dart:async';
 import 'package:amaia/db/database_helper.dart';
 import 'package:amaia/models/information.dart';
 import 'package:amaia/pages/check_step_phone_page.dart';
+import 'package:amaia/theme/app_colors.dart';
+import 'package:amaia/theme/app_localizations.dart';
+import 'package:amaia/theme/app_text_styles.dart';
+import 'package:amaia/theme/app_theme.dart';
+import 'package:amaia/widgets/app_logo.dart';
+import 'package:amaia/widgets/version_label.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ClosePage extends StatelessWidget {
@@ -14,9 +19,11 @@ class ClosePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
+      builder: AppTheme.builder,
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: const Scaffold(
         body: SafeArea(child: _Close()),
       ),
@@ -63,61 +70,47 @@ class _CloseState extends State<_Close> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-            colors: [
-              Color.fromRGBO(255, 255, 255, 1),
-              Color.fromRGBO(219, 220, 243, 2.0)
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            tileMode: TileMode.clamp),
-      ),
+    return const ClosePageView();
+  }
+}
+
+class ClosePageView extends StatelessWidget {
+  const ClosePageView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: AppColors.pageGradient),
       child: Padding(
-          padding: const EdgeInsets.fromLTRB(10.0, 40.0, 10, 20),
-          child: ListView(
-            children: <Widget>[
-              Image.asset('assets/logo/logo.png', height: 20),
-              const SizedBox(height: 10),
-              Text.rich(
-                  textAlign: TextAlign.center,
-                  TextSpan(
-                    children: <TextSpan>[
-                      const TextSpan(
-                          text: 'V',
-                          style: TextStyle(
-                              color: Colors.black45,
-                              fontSize: 15,
-                              letterSpacing: -0.2)),
-                      TextSpan(
-                          text: dotenv.env['VERSION'] as String,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Color.fromRGBO(120, 2, 197, 1),
-                          ))
-                    ],
-                  )),
-              const SizedBox(height: 20),
-              const ListTile(
-                  contentPadding: EdgeInsets.fromLTRB(15, 10, 25, 0)),
-              const Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    height: 51.0,
-                    width: 51.0,
-                    child: Center(
-                        child: CircularProgressIndicator(color: Colors.grey)),
+        padding: const EdgeInsets.fromLTRB(10, 40, 10, 20),
+        child: ListView(
+          children: <Widget>[
+            const AppLogo(),
+            const SizedBox(height: 10),
+            const VersionLabel(),
+            const SizedBox(height: 20),
+            const ListTile(contentPadding: EdgeInsets.fromLTRB(15, 10, 25, 0)),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox.square(
+                  dimension: 51,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                        color: AppColors.textSecondary),
                   ),
-                  Text('Cerrando cuenta ...',
-                      style:
-                          TextStyle(color: Colors.grey, fontSize: 13)), // text
-                ],
-              ),
-            ],
-          )),
+                ),
+                Text(
+                  'Cerrando cuenta ...',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.secondary
+                      .copyWith(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
