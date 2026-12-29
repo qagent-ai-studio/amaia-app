@@ -24,6 +24,17 @@ El paso de ubicación de la verificación inicial SHALL mostrar el mismo mapa en
 - **WHEN** el beneficiario verifica la ubicación al configurar la app
 - **THEN** ve el mapa y puede continuar al paso siguiente como antes
 
+### Requirement: Map zoom
+El mapa SHALL acercarse al separar dos dedos y alejarse al juntarlos, por niveles y con la imagen nítida en cada uno, dentro de un límite mínimo y uno máximo, sin mover el marcador del centro. Un solo dedo sobre el mapa SHALL desplazar el modal cuando su contenido no cabe en la pantalla.
+
+#### Scenario: Cambiar el zoom
+- **WHEN** el beneficiario separa o junta dos dedos sobre el mapa
+- **THEN** el mapa se acerca o se aleja y el marcador sigue en el centro
+
+#### Scenario: Desplazar el modal
+- **WHEN** el contenido del modal no cabe y el beneficiario desliza un dedo sobre el mapa
+- **THEN** el modal se desplaza y el zoom no cambia
+
 ### Requirement: Result without a map
 El modal SHALL mostrar siempre el texto «Ubicación verificada correctamente.», separado del mapa. Un mapa que no carga no SHALL impedir cerrar el modal ni continuar, ni SHALL presentarse como una falla de ubicación.
 

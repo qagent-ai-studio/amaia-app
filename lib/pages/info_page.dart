@@ -9,14 +9,17 @@ import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_text_styles.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/widgets/app_logo.dart';
+import 'package:amaia/widgets/location_check_result.dart';
 import 'package:amaia/widgets/version_label.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart' show Position;
 
 class InfoPage extends StatelessWidget {
-  const InfoPage({super.key, this.support});
+  const InfoPage({super.key, this.support, this.checkLocation});
 
   final SupportContact? support;
+  final Future<Position> Function()? checkLocation;
 
   @override
   Widget build(BuildContext context) {
@@ -29,16 +32,20 @@ class InfoPage extends StatelessWidget {
       localizationsDelegates: appLocalizationsDelegates,
       home: Scaffold(
         body: SafeArea(
-            child: _Info(support: support ?? SupportContact.fromEnv())),
+            child: _Info(
+          support: support ?? SupportContact.fromEnv(),
+          checkLocation: checkLocation ?? GeolocationService().checkCurrentGeo,
+        )),
       ),
     );
   }
 }
 
 class _Info extends StatefulWidget {
-  const _Info({required this.support});
+  const _Info({required this.support, required this.checkLocation});
 
   final SupportContact support;
+  final Future<Position> Function() checkLocation;
 
   @override
   State<_Info> createState() => _InfoState();
@@ -121,22 +128,24 @@ class _InfoState extends State<_Info> {
   }
 
   Future<void> _checkCurrentLocation() async {
-    String check = '';
-
     setState(() {
       statusSendLocation = true;
     });
 
     try {
-      check = await GeolocationService().checkCurrentGeo();
+      final position = await widget.checkLocation();
       if (context.mounted) {
         showDialog<String>(
             context: context,
             barrierLabel: 'Cerrar',
             builder: (BuildContext context) => AlertDialog(
                   scrollable: true,
+                  insetPadding: LocationCheckResult.dialogInsets,
                   title: const Text('Resultado de verificación'),
-                  content: Text(check),
+                  content: LocationCheckResult(
+                    latitude: position.latitude,
+                    longitude: position.longitude,
+                  ),
                   actions: [
                     AppDialogActions(
                       children: <Widget>[

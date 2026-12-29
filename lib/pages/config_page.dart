@@ -10,6 +10,7 @@ import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/widgets/app_logo.dart';
 import 'package:amaia/widgets/text_size_card.dart';
 import 'package:amaia/widgets/version_label.dart';
+import 'package:amaia/widgets/location_check_result.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -123,14 +124,12 @@ class _ConfigState extends State<_Config> {
   }
 
   Future<void> _checkCurrentLocation() async {
-    String check = '';
-
     setState(() {
       statusSendLocation = true;
     });
 
     try {
-      check = await GeolocationService().checkCurrentGeo();
+      await GeolocationService().checkCurrentGeo();
       if (context.mounted) {
         showDialog<String>(
             context: context,
@@ -138,7 +137,7 @@ class _ConfigState extends State<_Config> {
             builder: (BuildContext context) => AlertDialog(
                   scrollable: true,
                   title: const Text('Resultado de verificación'),
-                  content: Text(check),
+                  content: const Text(LocationCheckResult.verifiedMessage),
                   actions: [
                     AppDialogActions(
                       children: <Widget>[

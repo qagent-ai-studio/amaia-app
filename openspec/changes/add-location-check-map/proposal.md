@@ -36,6 +36,7 @@ Ninguna.
 - `lib/pages/info_page.dart`, `check_step_phone_page.dart` y un nuevo widget compartido.
 - `config_page.dart`: solo lo necesario para que compile con el nuevo valor.
 - `android/app/build.gradle`, `AndroidManifest.xml` y `ios/Runner/AppDelegate.swift`: claves.
+- `build_apk.sh`: permite claves de mapa vacías, con un aviso.
 - `.env`, `.env.dev` y `.env.prod`: `GOOGLE_MAPS_KEY_ANDROID` y `GOOGLE_MAPS_KEY_IOS`.
 - `lib/widgets/location_disclosure.dart`, política de privacidad y declaraciones de datos de Google Play y App Store.
 - **Requisito externo:** facturación activa, Maps SDK for Android y Maps SDK for iOS habilitados, y claves restringidas.

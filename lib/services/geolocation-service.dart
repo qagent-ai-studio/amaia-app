@@ -150,7 +150,7 @@ class GeolocationService {
     }
   }
 
-  Future<String> checkCurrentGeo() async {
+  Future<Position> checkCurrentGeo() async {
     late LocationSettings locationSettings;
 
     if (Platform.isAndroid) {
@@ -194,7 +194,7 @@ class GeolocationService {
 
         setStoreLocalGeo(geo: '${position.latitude}, ${position.longitude}');
 
-        return 'Coordenadas: ${position.latitude},${position.longitude}';
+        return position;
       } catch (error) {
         return Future.error(error.toString());
       }

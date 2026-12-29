@@ -31,9 +31,15 @@ Los textos pasan a las pantallas. Se conservan los permisos, los errores y el gu
 
 ### 3. Widget de resultado
 
-`LocationCheckResult` recibe la posición y muestra primero el texto y luego el mapa, de 240 px de alto y ancho acotado, dentro del `AlertDialog` desplazable. El tamaño fijo es necesario porque una vista nativa no informa su tamaño al diálogo.
+`LocationCheckResult` recibe la posición y muestra primero el texto y luego el mapa, de 320 px de alto y todo el ancho del diálogo, con márgenes laterales de 16 px, dentro del `AlertDialog` desplazable. El tamaño fijo es necesario porque una vista nativa no informa su tamaño al diálogo.
 
-- Zoom 16, marcador único, sin botones, sin «mi ubicación» y con los gestos desactivados, para no competir con el desplazamiento del diálogo.
+- Zoom inicial 18, que muestra la cuadra y las casas, marcador único, sin «mi ubicación» y con los gestos del SDK desactivados.
+- La app reconoce el gesto de dos dedos y cambia el mapa por niveles enteros, entre 10 y 19, siempre centrado en el marcador. Un dedo queda libre para desplazar el diálogo.
+- *Alternativa descartada:* los gestos del SDK. Pueden sacar el marcador del centro y compiten con el desplazamiento del diálogo.
+- *Alternativa descartada:* botones de acercar y alejar. Se probaron y el usuario prefirió el gesto. Quien no puede usar dos dedos ve el mapa con el zoom inicial.
+- En Android se usa el modo ligero del SDK, que dibuja una imagen nítida por nivel y consume menos en teléfonos básicos.
+- *Alternativa descartada:* el mapa interactivo en Android. En el Samsung A06 los bordes de las calles se ven dentados.
+- *Alternativa descartada:* agrandar la imagen mientras se mueven los dedos. Al soltar reaparece un instante la imagen anterior y al alejar quedan bordes vacíos.
 - El árbol semántico del mapa se excluye y se reemplaza por una sola etiqueta.
 - El constructor del mapa se puede inyectar, para probar el diálogo sin la vista nativa.
 
@@ -41,6 +47,7 @@ Los textos pasan a las pantallas. Se conservan los permisos, los errores y el gu
 
 - Android: `build.gradle` lee `GOOGLE_MAPS_KEY_ANDROID` del `.env` de la raíz y la pasa como `manifestPlaceholders` a `com.google.android.geo.API_KEY`. Si falta, el valor queda vacío y la compilación sigue.
 - iOS: Dart envía `GOOGLE_MAPS_KEY_IOS` por el canal `com.mistatas.amaia.shared` antes de crear el primer mapa, y `AppDelegate` llama a `GMSServices.provideAPIKey`. Crear un mapa sin este paso cierra la app, por lo que el widget espera la respuesta.
+- `build_apk.sh` avisa si falta una de estas claves, pero no se detiene. Las demás variables siguen siendo obligatorias.
 - Con la clave vacía o si el canal falla, el widget muestra solo el texto.
 - La clave queda visible dentro del paquete de la app. Eso es normal en los SDK móviles: la protección es la restricción por aplicación.
 - *Alternativa descartada:* escribirlas en el manifiesto y en `AppDelegate`. Quedarían en git.

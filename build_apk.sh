@@ -54,7 +54,11 @@ fi
 
 EMPTY=""
 for key in $(keys "$SOURCE"); do
-  [ -n "$(value "$key")" ] || EMPTY="$EMPTY $key"
+  [ -n "$(value "$key")" ] && continue
+  case "$key" in
+    GOOGLE_MAPS_KEY_*) echo "Aviso: $key está vacía en $SOURCE; esa plataforma no mostrará el mapa" ;;
+    *) EMPTY="$EMPTY $key" ;;
+  esac
 done
 if [ -n "$EMPTY" ]; then
   echo "Variables vacías en $SOURCE:$EMPTY"

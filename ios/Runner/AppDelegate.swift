@@ -1,5 +1,6 @@
 import UIKit
 import Flutter
+import GoogleMaps
 import workmanager_apple
 
 @UIApplicationMain
@@ -8,6 +9,8 @@ import workmanager_apple
 
     static let appGroup = "group.cl.mistatas.amaia"
     private static let sharedKeys = ["flutter.phone", "flutter.URL_PUSH_STATUS"]
+
+    private static var mapsReady = false
 
     private var mkButtonChannel: MkButtoniOSChannel?
 
@@ -37,6 +40,10 @@ import workmanager_apple
                 binaryMessenger: controller.binaryMessenger
             )
             sharedChannel.setMethodCallHandler { call, result in
+                if call.method == "setMapsKey" {
+                    result(AppDelegate.setMapsKey(call.arguments as? String))
+                    return
+                }
                 guard call.method == "syncSharedConfig" else {
                     result(FlutterMethodNotImplemented)
                     return
@@ -56,6 +63,13 @@ import workmanager_apple
         )
 
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    }
+
+    static func setMapsKey(_ key: String?) -> Bool {
+        if mapsReady { return true }
+        guard let key = key, !key.isEmpty else { return false }
+        mapsReady = GMSServices.provideAPIKey(key)
+        return mapsReady
     }
 
     static func syncSharedConfig() {

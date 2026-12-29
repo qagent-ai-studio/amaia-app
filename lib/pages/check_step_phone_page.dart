@@ -16,8 +16,10 @@ import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_text_styles.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/widgets/app_logo.dart';
+import 'package:amaia/widgets/location_check_result.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart' show Position;
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:flutter_libphonenumber/flutter_libphonenumber.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,10 +27,12 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
 class CheckPhoneStepPage extends StatelessWidget {
-  const CheckPhoneStepPage({super.key, this.initialStep = 0});
+  const CheckPhoneStepPage(
+      {super.key, this.initialStep = 0, this.checkLocation});
 
   @visibleForTesting
   final int initialStep;
+  final Future<Position> Function()? checkLocation;
 
   @override
   Widget build(BuildContext context) {
@@ -40,16 +44,22 @@ class CheckPhoneStepPage extends StatelessWidget {
       supportedLocales: appSupportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
       home: Scaffold(
-        body: SafeArea(child: _CheckPhoneStep(initialStep: initialStep)),
+        body: SafeArea(
+            child: _CheckPhoneStep(
+          initialStep: initialStep,
+          checkLocation: checkLocation ?? GeolocationService().checkCurrentGeo,
+        )),
       ),
     );
   }
 }
 
 class _CheckPhoneStep extends StatefulWidget {
-  const _CheckPhoneStep({required this.initialStep});
+  const _CheckPhoneStep(
+      {required this.initialStep, required this.checkLocation});
 
   final int initialStep;
+  final Future<Position> Function() checkLocation;
 
   @override
   State<_CheckPhoneStep> createState() => _CheckPhoneStepState();
@@ -107,7 +117,7 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
   }
 
   Future<void> _showMyDialog(String origin) async {
-    String statusOrigin = '';
+    final Widget result;
     var textPermissions = textStatusPermission as Map<String, String>;
 
     setState(() {
@@ -116,11 +126,15 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
 
     try {
       if (origin == 'CALL') {
-        statusOrigin = await CallService().checkCall();
+        result = Text('$origin: ${await CallService().checkCall()}');
       } else if (origin == 'SMS') {
-        statusOrigin = await SmsService().checkSms();
+        result = Text('$origin: ${await SmsService().checkSms()}');
       } else {
-        statusOrigin = await GeolocationService().checkCurrentGeo();
+        final position = await widget.checkLocation();
+        result = LocationCheckResult(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        );
       }
 
       if (context.mounted) {
@@ -129,8 +143,11 @@ class _CheckPhoneStepState extends State<_CheckPhoneStep> {
             barrierDismissible: false,
             builder: (BuildContext context) => AlertDialog(
                   scrollable: true,
+                  insetPadding: result is LocationCheckResult
+                      ? LocationCheckResult.dialogInsets
+                      : null,
                   title: const Text('Validador de Permiso'),
-                  content: Text('$origin: $statusOrigin'),
+                  content: result,
                   actions: [
                     AppDialogActions(
                       children: <Widget>[

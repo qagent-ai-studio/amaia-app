@@ -23,6 +23,12 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+def envProperties = new Properties()
+def envFile = rootProject.file('../.env')
+if (envFile.exists()) {
+    envFile.withReader('UTF-8') { envProperties.load(it) }
+}
+
 android {
     namespace = "com.mistatas.amaia"
     compileSdk = 37
@@ -47,6 +53,7 @@ android {
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders['googleMapsKey'] = envProperties.getProperty('GOOGLE_MAPS_KEY_ANDROID', '').trim()
     }
 
     signingConfigs {

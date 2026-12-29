@@ -447,6 +447,7 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 400));
           expect(find.text('Aceptar y continuar'), findsOneWidget);
+          expect(find.textContaining('Google Maps'), findsOneWidget);
           expect(indexOfLabel(readingOrder(tester), 'Detras'), -1);
         },
       );

@@ -95,6 +95,12 @@ class _LocationDisclosureDialog extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
+            'Cuando verificas tu ubicación en la aplicación, Google Maps la usa para mostrarte en un mapa dónde te encuentras.',
+            style: paragraph,
+            textAlign: AppTheme.paragraphAlign(context),
+          ),
+          const SizedBox(height: 12),
+          Text(
             'Puedes rechazar este acceso ahora y revocarlo en cualquier momento desde Ajustes del sistema > Aplicaciones > Amaia > Permisos. Si lo rechazas, la alerta de emergencia se enviará sin tu ubicación.',
             style: AppTextStyles.secondary
                 .copyWith(height: 1.5, color: AppColors.textSecondary),
