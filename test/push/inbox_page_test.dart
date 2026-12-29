@@ -309,14 +309,13 @@ void main() {
           inbox: inbox,
           pages: [
             const Center(child: Text('Contenido')),
-            const SizedBox.shrink(),
             InboxPage(source: inbox),
+            const SizedBox.shrink(),
             const SizedBox.shrink(),
           ],
         ));
 
-    testWidgets('Ajustes es el ultimo destino, despues de Alertas',
-        (tester) async {
+    testWidgets('el orden es Ayuda, Alertas, Info y Ajustes', (tester) async {
       configureScreen(tester);
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(shell(FakeInbox()));
@@ -327,8 +326,10 @@ void main() {
       final avisos = indexOfLabel(order, 'Alertas');
       final config = indexOfLabel(order, 'Ajustes');
       expect(content, isNonNegative);
-      expect(avisos, greaterThan(info));
-      expect(config, greaterThan(avisos));
+      expect(indexOfLabel(order, 'Ayuda'), greaterThan(content));
+      expect(avisos, greaterThan(indexOfLabel(order, 'Ayuda')));
+      expect(info, greaterThan(avisos));
+      expect(config, greaterThan(info));
       handle.dispose();
     });
 

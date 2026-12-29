@@ -20,12 +20,12 @@ Widget shell(FakeInbox inbox) => themed(HomeShell(
       inbox: inbox,
       pages: [
         const Center(child: Text('Contenido')),
-        const SizedBox.shrink(),
         AlertsPage(
           inbox: inbox,
           reminders: const Center(child: Text(_remindersContent)),
         ),
-        const SizedBox.shrink(),
+        const Center(child: Text('Contenido Info')),
+        const Center(child: Text('Contenido Ajustes')),
       ],
     ));
 
@@ -152,6 +152,20 @@ void main() {
 
       expect(find.text('Recordatorio 1'), findsOneWidget);
       expect(find.text(_remindersContent), findsNothing);
+    });
+
+    testWidgets('Info y Ajustes abren su propia pagina', (tester) async {
+      configureScreen(tester);
+      await tester.pumpWidget(shell(FakeInbox()));
+      await tester.pump();
+
+      await tester.tap(find.text('Info'));
+      await tester.pumpAndSettle();
+      expect(find.text('Contenido Info'), findsOneWidget);
+
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Contenido Ajustes'), findsOneWidget);
     });
 
     testWidgets('elegir Alertas abre Notificaciones', (tester) async {

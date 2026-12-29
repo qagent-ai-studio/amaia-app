@@ -3,6 +3,7 @@ import 'package:amaia/pages/close_page.dart';
 import 'package:amaia/pages/config_page.dart';
 import 'package:amaia/pages/home_page.dart';
 import 'package:amaia/pages/info_page.dart';
+import 'package:amaia/services/support_contact.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_theme.dart';
 import 'package:amaia/theme/text_size.dart';
@@ -163,9 +164,155 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
+    Future<void> tapSupport(
+        WidgetTester tester, String label, SupportContact support) async {
+      configureScreen(tester, size: const Size(720, 1600));
+      await tester.pumpWidget(InfoPage(support: support));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(TextButton, label));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('muestra la presentacion y el contacto de soporte',
+        (tester) async {
+      configureScreen(tester, size: const Size(720, 1600));
+      await tester.pumpWidget(const InfoPage());
+      await tester.pump();
+      expect(find.text('Presentación'), findsNothing);
+      expect(
+        find.text(
+            'Somos Mistatas, líderes en seguridad para personas mayores. Nuestra app AMAIA te conecta con tu red de apoyo ante una emergencia.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('empresa líder'), findsNothing);
+      expect(find.text('Para hablar con soporte técnico'), findsOneWidget);
+      expect(
+        find.text('Si necesitas ayuda con AMAIA, contáctanos:\n'
+            'Teléfono: +56(2)32362906\n'
+            'WhatsApp: +56999800342'),
+        findsOneWidget,
+      );
+      for (final old in ['ejecutivo', '32 2800 410', '9 5421 9767']) {
+        expect(find.textContaining(old), findsNothing);
+      }
+    });
+
+    testWidgets('sin un numero configurado oculta su dato y su boton',
+        (tester) async {
+      Future<void> show(String phone, String whatsApp) async {
+        configureScreen(tester, size: const Size(720, 1600));
+        await tester.pumpWidget(InfoPage(
+            support: SupportContact(phone: phone, whatsApp: whatsApp)));
+        await tester.pump();
+      }
+
+      await show('', '+56999800342');
+      expect(find.widgetWithText(TextButton, 'Llamar'), findsNothing);
+      expect(find.textContaining('Teléfono:'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'WhatsApp'), findsOneWidget);
+
+      await show('', '');
+      expect(find.text('Para hablar con soporte técnico'), findsNothing);
+    });
+
+    testWidgets('Llamar usa el telefono de soporte y no el de emergencia',
+        (tester) async {
+      final calls = <String>[];
+      await tapSupport(tester, 'Llamar',
+          SupportContact.fromEnv(call: (number) async => calls.add(number)));
+      expect(calls, ['+56232362906']);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('avisa si no se pudo llamar', (tester) async {
+      await tapSupport(tester, 'Llamar',
+          SupportContact.fromEnv(call: (_) => Future.error('sin permiso')));
+      expect(find.text('No se pudo iniciar la llamada a soporte.'),
+          findsOneWidget);
+    });
+
+    testWidgets('WhatsApp abre el chat de soporte', (tester) async {
+      final opened = <String>[];
+      await tapSupport(
+        tester,
+        'WhatsApp',
+        SupportContact.fromEnv(launch: (uri, _) async {
+          opened.add(uri.toString());
+          return true;
+        }),
+      );
+      expect(opened, [
+        'https://wa.me/56999800342?text=Hola%2C%20necesito%20ayuda%20con%20AMAIA'
+      ]);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('avisa si no se pudo abrir WhatsApp', (tester) async {
+      await tapSupport(tester, 'WhatsApp',
+          SupportContact.fromEnv(launch: (_, __) async => false));
+      expect(find.text('No se pudo abrir WhatsApp.'), findsOneWidget);
+    });
+
+    for (final (platform, text, buttons) in [
+      (
+        TargetPlatform.android,
+        'AMAIA necesita permisos de llamadas, SMS y ubicación para enviar correctamente tus alertas de emergencia.',
+        ['Llamada', 'Geolocalización', 'SMS'],
+      ),
+      (
+        TargetPlatform.iOS,
+        'AMAIA necesita permiso de ubicación para enviar correctamente tus alertas de emergencia.',
+        ['Geolocalización'],
+      ),
+    ]) {
+      testWidgets('permisos requeridos en ${platform.name}', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        configureScreen(tester, size: const Size(720, 1600));
+        await tester.pumpWidget(const InfoPage());
+        await tester.pump();
+        expect(find.text(text), findsOneWidget);
+        for (final label in ['Llamada', 'Geolocalización', 'SMS']) {
+          expect(find.widgetWithText(TextButton, label),
+              buttons.contains(label) ? findsOneWidget : findsNothing);
+        }
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+
+    testWidgets('soporte se lee antes que sus dos botones separados',
+        (tester) async {
+      configureScreen(tester, size: const Size(720, 1600));
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(const InfoPage());
+      await tester.pump();
+      for (final label in ['Llamar', 'WhatsApp']) {
+        expect(
+          tester.getSemantics(find.widgetWithText(TextButton, label)),
+          matchesSemantics(
+            label: label,
+            isButton: true,
+            hasTapAction: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            isFocusable: true,
+            hasFocusAction: true,
+          ),
+        );
+      }
+      final order = readingOrder(tester);
+      final card = indexOfLabel(order, 'Para hablar con soporte técnico');
+      expect(card, isNonNegative);
+      expect(order[card], contains('+56(2)32362906'));
+      expect(order[card], contains('+56999800342'));
+      expect(order.indexOf('Llamar'), greaterThan(card));
+      expect(order.indexOf('WhatsApp'), greaterThan(order.indexOf('Llamar')));
+      handle.dispose();
+    });
+
     testWidgets('si caben, los botones van en una fila', (tester) async {
-      final centers = await permissionButtons(tester, 1.0,
-          size: const Size(720, 1000));
+      final centers =
+          await permissionButtons(tester, 1.0, size: const Size(720, 1000));
       expect(centers.map((c) => c.dy).toSet(), hasLength(1));
     });
 

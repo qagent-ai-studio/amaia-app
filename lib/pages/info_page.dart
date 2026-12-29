@@ -3,6 +3,7 @@ import 'package:amaia/services/background-service.dart';
 import 'package:amaia/services/call-service.dart';
 import 'package:amaia/services/geolocation-service.dart';
 import 'package:amaia/services/sms-service.dart';
+import 'package:amaia/services/support_contact.dart';
 import 'package:amaia/theme/app_colors.dart';
 import 'package:amaia/theme/app_localizations.dart';
 import 'package:amaia/theme/app_text_styles.dart';
@@ -11,10 +12,11 @@ import 'package:amaia/widgets/app_logo.dart';
 import 'package:amaia/widgets/version_label.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class InfoPage extends StatelessWidget {
-  const InfoPage({super.key});
+  const InfoPage({super.key, this.support});
+
+  final SupportContact? support;
 
   @override
   Widget build(BuildContext context) {
@@ -25,15 +27,18 @@ class InfoPage extends StatelessWidget {
       locale: appLocale,
       supportedLocales: appSupportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
-      home: const Scaffold(
-        body: SafeArea(child: _Info()),
+      home: Scaffold(
+        body: SafeArea(
+            child: _Info(support: support ?? SupportContact.fromEnv())),
       ),
     );
   }
 }
 
 class _Info extends StatefulWidget {
-  const _Info();
+  const _Info({required this.support});
+
+  final SupportContact support;
 
   @override
   State<_Info> createState() => _InfoState();
@@ -64,15 +69,17 @@ class _InfoState extends State<_Info> {
     }
   }
 
-  Future<void> _callExecutive() async {
-    try {
-      await CallService()
-          .call(phoneNumber: dotenv.env['RECIPIENTS_CALL_EMERGENCY'] as String);
-    } catch (error) {
-      if (context.mounted) {
-        _alertSnackBar(type: 'error', msg: 'Error en solicitud de llamada!');
-      }
-    }
+  Future<void> _callSupport() async {
+    final called = await widget.support.call();
+    if (!mounted || called) return;
+    _alertSnackBar(
+        type: 'error', msg: 'No se pudo iniciar la llamada a soporte.');
+  }
+
+  Future<void> _openSupportWhatsApp() async {
+    final opened = await widget.support.openWhatsApp();
+    if (!mounted || opened) return;
+    _alertSnackBar(type: 'error', msg: 'No se pudo abrir WhatsApp.');
   }
 
   Future<void> _showMyDialog(String origin) async {
@@ -182,11 +189,12 @@ class _InfoState extends State<_Info> {
             ListTile(
               contentPadding: const EdgeInsets.fromLTRB(15, 10, 25, 0),
               subtitle: Text(
-                'Somos Mistatas, empresa líder en seguridad para las personas mayores. Te presentamos nuestra app AMAIA, la cual te contacta con toda tu red de apoyo frente a emergencias.',
+                'Somos Mistatas, líderes en seguridad para personas mayores. Nuestra app AMAIA te conecta con tu red de apoyo ante una emergencia.',
                 textAlign: AppTheme.paragraphAlign(context),
               ),
             ),
-            cardExecutive(),
+            if (widget.support.hasPhone || widget.support.hasWhatsApp)
+              cardSupport(),
             cardPermissions(),
             cardCheckLocation(),
           ],
@@ -195,16 +203,23 @@ class _InfoState extends State<_Info> {
     );
   }
 
-  Widget cardExecutive() {
+  Widget cardSupport() {
+    final support = widget.support;
     final showIcon = MediaQuery.textScaleFactorOf(context) < 2.0;
     return _infoCard(
       color: AppColors.brandFill,
       icon: Icons.call,
-      title: 'Para hablar con un ejecutivo',
-      subtitle:
-          'Para diferentes consultas, debe llamar al 32 2800 410 o al +56 9 5421 9767.',
+      title: 'Para hablar con soporte técnico',
+      subtitle: [
+        'Si necesitas ayuda con AMAIA, contáctanos:',
+        if (support.hasPhone) 'Teléfono: ${support.phone}',
+        if (support.hasWhatsApp) 'WhatsApp: ${support.whatsApp}',
+      ].join('\n'),
       actions: [
-        _cardTextButton(label: 'Llamar', onPressed: _callExecutive),
+        if (support.hasPhone)
+          _cardTextButton(label: 'Llamar', onPressed: _callSupport),
+        if (support.hasWhatsApp)
+          _cardTextButton(label: 'WhatsApp', onPressed: _openSupportWhatsApp),
       ],
       showIcon: showIcon,
     );
@@ -218,8 +233,8 @@ class _InfoState extends State<_Info> {
       icon: Icons.settings,
       title: 'Permisos requeridos',
       subtitle: isAndroid
-          ? 'Esta aplicación, requiere de los permisos de Llamada, SMS y Geolocalización. Si no los tiene autorizados, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar los permisos y autorizarlos'
-          : 'Esta aplicación, requiere del permiso de Geolocalización. Si no lo tiene autorizado, no podrá enviar la alerta de emergencia correspondiente.\n Favor de validar el permiso y autorizarlo',
+          ? 'AMAIA necesita permisos de llamadas, SMS y ubicación para enviar correctamente tus alertas de emergencia.'
+          : 'AMAIA necesita permiso de ubicación para enviar correctamente tus alertas de emergencia.',
       alignment:
           isAndroid ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
       actions: [

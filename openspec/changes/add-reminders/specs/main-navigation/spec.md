@@ -7,11 +7,11 @@ Define los destinos de la navegación principal de la app y la sección Alertas,
 ## ADDED Requirements
 
 ### Requirement: Navigation destinations
-La navegación principal SHALL mostrar, en este orden, los destinos **Ayuda**, **Info**, **Ajustes** y **Alertas**.
+La navegación principal SHALL mostrar, en este orden, los destinos **Ayuda**, **Alertas**, **Info** y **Ajustes**.
 
 #### Scenario: Etiquetas visibles
 - **WHEN** el beneficiario abre la pantalla principal
-- **THEN** la barra de navegación muestra Ayuda, Info, Ajustes y Alertas, en ese orden
+- **THEN** la barra de navegación muestra Ayuda, Alertas, Info y Ajustes, en ese orden
 
 #### Scenario: Lector de pantalla
 - **WHEN** un lector de pantalla recorre la barra de navegación
