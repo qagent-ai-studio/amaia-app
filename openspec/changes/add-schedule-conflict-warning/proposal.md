@@ -7,10 +7,10 @@ El beneficiario puede crear un recordatorio a la misma hora de una videollamada 
 ## What Changes
 
 - Antes de guardar un recordatorio nuevo o un cambio de horario, la app busca coincidencias con los recordatorios activos y las videollamadas.
-- Si hay alguna, muestra «Ya tienes algo agendado» con lo que coincide, y ofrece «Cambiar hora» o «Guardar igual». **No bloquea**, porque es normal tomar dos medicamentos a la misma hora.
+- Si hay alguna, muestra «Ya tienes algo agendado» con lo que coincide, y ofrece «Cambiar hora» o «Guardar igual». **No bloquea**, porque puede ser intencional.
 - Entre recordatorios coincide la hora exacta. Con videollamadas, una diferencia de menos de 30 minutos, porque la app no recibe su duración.
 - Los recordatorios que se repiten también cuentan, según sus días.
-- Los pausados no cuentan.
+- Los pausados no cuentan, y dos medicamentos a la misma hora tampoco.
 
 ### Fuera de alcance
 

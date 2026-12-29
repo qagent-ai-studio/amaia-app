@@ -1,23 +1,31 @@
+import 'dart:async';
+
 import 'package:amaia/pages/reminders/reminder_category_style.dart';
 import 'package:amaia/pages/reminders/reminder_wizard_page.dart';
 import 'package:amaia/services/reminders/reminder.dart';
 import 'package:amaia/services/reminders/reminders_repository.dart';
+import 'package:amaia/services/video_calls/video_calls_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../accessibility/a11y_harness.dart';
+import '../video_calls/video_calls_fakes.dart';
 import 'reminders_fakes.dart';
-import 'reminders_page_test.dart' show themed;
+import 'reminders_page_test.dart' show synced, themed;
 
 final DateTime _now = DateTime(2026, 11, 22, 10, 0);
 
-Widget wizard(FakeReminders source) => themed(Builder(
+Widget wizard(FakeReminders source, {VideoCallsSource? videoCalls}) =>
+    themed(Builder(
       builder: (context) => Scaffold(
         body: Center(
           child: TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) =>
-                  ReminderWizardPage(source: source, now: () => _now),
+              builder: (_) => ReminderWizardPage(
+                source: source,
+                videoCalls: videoCalls,
+                now: () => _now,
+              ),
             )),
             child: const Text('abrir'),
           ),
@@ -25,8 +33,9 @@ Widget wizard(FakeReminders source) => themed(Builder(
       ),
     ));
 
-Future<void> open(WidgetTester tester, FakeReminders source) async {
-  await tester.pumpWidget(wizard(source));
+Future<void> open(WidgetTester tester, FakeReminders source,
+    {VideoCallsSource? videoCalls}) async {
+  await tester.pumpWidget(wizard(source, videoCalls: videoCalls));
   await tester.tap(find.text('abrir'));
   await tester.pumpAndSettle();
 }
@@ -58,8 +67,152 @@ FilledButton primaryButton(WidgetTester tester, String text) =>
     tester.widget<FilledButton>(find.ancestor(
         of: find.text(text), matching: find.byType(FilledButton)));
 
+class _SlowVideoCalls extends FakeVideoCalls {
+  @override
+  Future<void> sync() => Completer<void>().future;
+}
+
+Reminder _tomorrow(String uuid, String title) => synced(
+      appointment(uuid, date: '2026-11-23', time: '09:00'),
+      title: title,
+    );
+
 void main() {
   setUpAll(loadTestEnv);
+
+  group('horario ocupado', () {
+    Future<void> toConfirm(WidgetTester tester) async {
+      await tapText(tester, label(ReminderCategory.medico));
+      await tester.enterText(find.byType(TextField), 'Dentista');
+      await tester.pump();
+      await next(tester);
+      await tapText(tester, ReminderWizardPage.skipLabel);
+      await tapText(tester, ReminderWizardPage.tomorrowLabel);
+      await next(tester);
+      await next(tester);
+    }
+
+    Future<void> save(WidgetTester tester, FakeReminders source,
+        {VideoCallsSource? videoCalls}) async {
+      configureScreen(tester);
+      await open(tester, source, videoCalls: videoCalls);
+      await toConfirm(tester);
+      await tapText(tester, ReminderWizardPage.saveLabel);
+    }
+
+    testWidgets('avisa que coincide y guarda igual una sola vez',
+        (tester) async {
+      final source = FakeReminders([_tomorrow('a', 'Control médico')]);
+      await save(tester, source);
+
+      expect(find.text(ReminderWizardPage.conflictTitle), findsOneWidget);
+      expect(find.text('Control médico'), findsOneWidget);
+      expect(find.text('Lunes 23 de noviembre · 09:00'), findsOneWidget);
+      expect(source.calls, isEmpty);
+
+      await tapText(tester, ReminderWizardPage.saveAnywayLabel);
+      expect(source.calls, ['crear Dentista']);
+      expect(find.text(ReminderWizardPage.savedTitle), findsOneWidget);
+    });
+
+    testWidgets('cambiar hora vuelve a la hora sin perder las respuestas',
+        (tester) async {
+      final source = FakeReminders([_tomorrow('a', 'Control médico')]);
+      await save(tester, source);
+      await tapText(tester, ReminderWizardPage.changeTimeLabel);
+
+      expect(find.byTooltip(ReminderWizardPage.hourUpLabel), findsOneWidget);
+      expect(source.calls, isEmpty);
+
+      await tapTooltip(tester, ReminderWizardPage.hourUpLabel);
+      await next(tester);
+      await tapText(tester, ReminderWizardPage.saveLabel);
+
+      expect(find.text(ReminderWizardPage.conflictTitle), findsNothing);
+      final saved = source.reminders.value!.last;
+      expect(saved.title, 'Dentista');
+      expect(saved.date, '2026-11-23');
+      expect(saved.time, '10:00');
+    });
+
+    testWidgets('atras cierra el aviso y sigue en la confirmacion',
+        (tester) async {
+      final source = FakeReminders([_tomorrow('a', 'Control médico')]);
+      await save(tester, source);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text(ReminderWizardPage.conflictTitle), findsNothing);
+      expect(primaryButton(tester, ReminderWizardPage.saveLabel).onPressed,
+          isNotNull);
+      expect(source.calls, isEmpty);
+    });
+
+    testWidgets('con cinco coincidencias muestra tres y cuenta el resto',
+        (tester) async {
+      await save(
+        tester,
+        FakeReminders([
+          for (final n in [1, 2, 3, 4, 5]) _tomorrow('$n', 'Cita $n'),
+        ]),
+      );
+
+      expect(find.textContaining('Cita '), findsNWidgets(3));
+      expect(find.text('y 2 más'), findsOneWidget);
+    });
+
+    testWidgets('avisa por una videollamada cercana', (tester) async {
+      final calls = FakeVideoCalls([
+        videoCall('v', start: DateTime(2026, 11, 23, 9, 15)),
+      ]);
+      await save(tester, FakeReminders([]), videoCalls: calls);
+
+      expect(calls.syncs, 1);
+      expect(find.text('Reserva de Videollamada'), findsOneWidget);
+      expect(find.text('Lunes 23 de noviembre · 09:15'), findsOneWidget);
+    });
+
+    testWidgets('no espera las videollamadas para guardar', (tester) async {
+      final source = FakeReminders([]);
+      await save(tester, source, videoCalls: _SlowVideoCalls());
+
+      expect(find.text(ReminderWizardPage.conflictTitle), findsNothing);
+      expect(source.calls, ['crear Dentista']);
+    });
+
+    testWidgets('el aviso se lee en orden', (tester) async {
+      final handle = tester.ensureSemantics();
+      await save(tester, FakeReminders([_tomorrow('a', 'Control médico')]));
+      final order = readingOrder(tester);
+      final title = order.indexOf(ReminderWizardPage.conflictTitle);
+      final item = indexOfLabel(order, 'Control médico');
+      final change = order.indexOf(ReminderWizardPage.changeTimeLabel);
+      final anyway = order.indexOf(ReminderWizardPage.saveAnywayLabel);
+      expect(title, isNonNegative);
+      expect(order[item], contains('09:00'));
+      expect(item, greaterThan(title));
+      expect(change, greaterThan(item));
+      expect(anyway, greaterThan(change));
+      handle.dispose();
+    });
+
+    testWidgets('el aviso cumple etiquetas, contraste y escala',
+        (tester) async {
+      await expectScreenAccessible(
+        tester,
+        () => wizard(FakeReminders([
+          for (final n in [1, 2, 3, 4, 5]) _tomorrow('$n', 'Cita $n'),
+        ])),
+        prepare: (tester) async {
+          await tester.tap(find.text('abrir'));
+          await tester.pumpAndSettle();
+          await toConfirm(tester);
+          await tapText(tester, ReminderWizardPage.saveLabel);
+          expect(find.text(ReminderWizardPage.conflictTitle), findsOneWidget);
+        },
+      );
+    });
+  });
 
   testWidgets('cita medica: titulo, comentario, fecha, hora y confirmacion',
       (tester) async {

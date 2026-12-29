@@ -33,7 +33,7 @@ El aviso SHALL dejar la decisión al beneficiario y SHALL conservar lo que ya re
 - **THEN** sigue en la confirmación y no se guarda nada
 
 ### Requirement: Conflicts between reminders
-Dos recordatorios SHALL coincidir si tienen la misma hora y minuto en un mismo día futuro. Los que se repiten SHALL compararse por sus días de la semana. Los pausados y los rechazados por AMAIA no SHALL contar; los pendientes de subir SHALL contar.
+Dos recordatorios SHALL coincidir si tienen la misma hora y minuto en un mismo día futuro. Los que se repiten SHALL compararse por sus días de la semana. No SHALL contar los pausados, los rechazados por AMAIA ni un medicamento frente a otro. Los pendientes de subir SHALL contar.
 
 #### Scenario: Único contra uno que se repite
 - **WHEN** existe un medicamento los lunes a las 08:00 y se confirma un recordatorio único para un lunes a las 08:00
@@ -50,6 +50,14 @@ Dos recordatorios SHALL coincidir si tienen la misma hora y minuto en un mismo d
 #### Scenario: Hora cercana
 - **WHEN** existe un recordatorio a las 10:00 y se confirma otro el mismo día a las 10:05
 - **THEN** no aparece el aviso
+
+#### Scenario: Dos medicamentos
+- **WHEN** existe un medicamento todos los días a las 08:00 y se confirma otro medicamento a la misma hora
+- **THEN** no aparece el aviso
+
+#### Scenario: Medicamento y otra categoría
+- **WHEN** existe un medicamento todos los días a las 08:00 y se confirma una cita médica a esa hora
+- **THEN** aparece el aviso
 
 #### Scenario: Pausado
 - **WHEN** el único recordatorio que coincide está pausado

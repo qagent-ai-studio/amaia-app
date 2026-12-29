@@ -296,7 +296,10 @@ class _RemindersPageState extends State<RemindersPage> {
 
   Future<void> _openWizard() async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ReminderWizardPage(source: widget.source),
+      builder: (_) => ReminderWizardPage(
+        source: widget.source,
+        videoCalls: widget.videoCalls,
+      ),
     ));
   }
 
@@ -317,8 +320,11 @@ class _RemindersPageState extends State<RemindersPage> {
   Future<void> _openEditor(Reminder reminder) async {
     final outcome = await Navigator.of(context)
         .push(MaterialPageRoute<ReminderChangeOutcome>(
-      builder: (_) =>
-          ReminderWizardPage(source: widget.source, initial: reminder),
+      builder: (_) => ReminderWizardPage(
+        source: widget.source,
+        videoCalls: widget.videoCalls,
+        initial: reminder,
+      ),
     ));
     if (!mounted || outcome == null) return;
     final message = switch (outcome) {

@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:amaia/pages/reminders/reminder_category_style.dart';
 import 'package:amaia/pages/reminders/reminder_format.dart';
 import 'package:amaia/services/reminders/reminder.dart';
 import 'package:amaia/services/reminders/reminder_uuid.dart';
 import 'package:amaia/services/reminders/reminders_repository.dart';
+import 'package:amaia/services/reminders/schedule_conflicts.dart';
+import 'package:amaia/services/video_calls/video_calls_repository.dart';
 import 'package:amaia/theme/app_colors.dart';
 import 'package:amaia/theme/app_text_styles.dart';
+import 'package:amaia/widgets/app_dialog_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -20,10 +25,13 @@ enum ReminderWizardStep {
   confirm,
 }
 
+enum _ConflictChoice { changeTime, saveAnyway }
+
 class ReminderWizardPage extends StatefulWidget {
   const ReminderWizardPage({
     super.key,
     required this.source,
+    this.videoCalls,
     this.initial,
     this.now,
   });
@@ -50,6 +58,10 @@ class ReminderWizardPage extends StatefulWidget {
   static const String recurringLabel = 'Se repite';
   static const String everyDayLabel = 'Sí, todos los días';
   static const String someDaysLabel = 'No, solo algunos días';
+  static const String conflictTitle = 'Ya tienes algo agendado';
+  static const String changeTimeLabel = 'Cambiar hora';
+  static const String saveAnywayLabel = 'Guardar igual';
+  static const int maxConflictsShown = 3;
   static const String pastTimeMessage =
       'Esa hora ya pasó. Elige una más tarde.';
   static const String savedTitle = '¡Listo!';
@@ -60,6 +72,7 @@ class ReminderWizardPage extends StatefulWidget {
   static const int commentMaxLength = 500;
 
   final RemindersSource source;
+  final VideoCallsSource? videoCalls;
   final Reminder? initial;
   final DateTime Function()? now;
 
@@ -90,6 +103,7 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
     final initial = widget.initial;
     if (initial != null) _load(initial);
     _title.addListener(_refresh);
+    unawaited(syncVideoCalls(widget.videoCalls));
   }
 
   @override
@@ -971,6 +985,7 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
+    if (!await _acceptSchedule()) return;
     final result = await widget.source.create(_draft);
     if (!mounted) return;
     setState(() {
@@ -984,6 +999,7 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
       _saving = true;
       _editError = null;
     });
+    if (!await _acceptSchedule()) return;
     final outcome = await widget.source.update(_draft);
     if (!mounted) return;
     switch (outcome) {
@@ -1004,6 +1020,100 @@ class _ReminderWizardPageState extends State<ReminderWizardPage> {
       case ReminderChangeOutcome.stale:
         Navigator.of(context).pop(outcome);
     }
+  }
+
+  Future<bool> _acceptSchedule() async {
+    final draft = _draft;
+    final initial = widget.initial;
+    if (initial != null && hasSameSchedule(initial, draft)) return true;
+    final conflicts = findScheduleConflicts(
+      draft: draft,
+      reminders: widget.source.reminders.value ?? const [],
+      videoCalls: widget.videoCalls?.calls.value ?? const [],
+      now: _now,
+    );
+    if (conflicts.isEmpty) return true;
+    final choice = await _showConflicts(conflicts);
+    if (!mounted) return false;
+    if (choice == _ConflictChoice.saveAnyway) return true;
+    setState(() {
+      _saving = false;
+      if (choice == _ConflictChoice.changeTime) {
+        _step = ReminderWizardStep.time;
+      }
+    });
+    return false;
+  }
+
+  Future<_ConflictChoice?> _showConflicts(List<ScheduleConflict> conflicts) {
+    final hidden = conflicts.length - ReminderWizardPage.maxConflictsShown;
+    return showDialog<_ConflictChoice>(
+      context: context,
+      barrierLabel: ReminderWizardPage.backLabel,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text(ReminderWizardPage.conflictTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            for (final conflict
+                in conflicts.take(ReminderWizardPage.maxConflictsShown))
+              MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      conflict.title,
+                      style: AppTextStyles.bodyStrong
+                          .copyWith(color: AppColors.textPrimary),
+                    ),
+                    Text(
+                      _conflictSchedule(conflict),
+                      style: AppTextStyles.body
+                          .copyWith(color: AppColors.textPrimary),
+                    ),
+                  ],
+                ),
+              ),
+            if (hidden > 0)
+              Text(
+                'y $hidden más',
+                style:
+                    AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+              ),
+          ],
+        ),
+        actions: [
+          AppDialogActions(
+            children: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.pop(context, _ConflictChoice.saveAnyway),
+                child: const Text(ReminderWizardPage.saveAnywayLabel),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.brandFill,
+                  foregroundColor: AppColors.onFill,
+                ),
+                onPressed: () =>
+                    Navigator.pop(context, _ConflictChoice.changeTime),
+                child: const Text(ReminderWizardPage.changeTimeLabel),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _conflictSchedule(ScheduleConflict conflict) {
+    final reminder = conflict.reminder;
+    return reminder != null
+        ? ReminderFormat.schedule(reminder)
+        : ReminderFormat.moment(conflict.videoCall!.localStart);
   }
 
   void _restart() {

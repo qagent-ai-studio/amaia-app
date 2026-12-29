@@ -121,6 +121,57 @@ void main() {
     await fromTimeToConfirm(tester, reminder);
   }
 
+  group('horario ocupado al editar', () {
+    Reminder busy(String time) => synced(Reminder(
+          uuid: 'b1',
+          category: ReminderCategory.medico,
+          kind: ReminderKind.recurrente,
+          title: 'Kinesiólogo',
+          time: time,
+          days: const ['lun'],
+        ));
+
+    Future<FakeReminders> moveOneHour(
+        WidgetTester tester, Reminder initial) async {
+      final source = FakeReminders([initial, busy('08:30')]);
+      await openEditor(tester, source, initial);
+      await toTime(tester, initial);
+      await tapTooltip(tester, ReminderWizardPage.hourUpLabel);
+      await fromTimeToConfirm(tester, initial);
+      await tapText(tester, ReminderWizardPage.saveChangesLabel);
+      return source;
+    }
+
+    testWidgets('avisa si se mueve a un horario ocupado', (tester) async {
+      final source = await moveOneHour(tester, _plants());
+
+      expect(find.text(ReminderWizardPage.conflictTitle), findsOneWidget);
+      expect(source.edited, isEmpty);
+
+      await tapText(tester, ReminderWizardPage.saveAnywayLabel);
+      expect(source.edited.single.time, '08:30');
+      expect(popped, [ReminderChangeOutcome.done]);
+    });
+
+    testWidgets('no avisa si el horario no cambia', (tester) async {
+      final source = FakeReminders([_plants(), busy('07:30')]);
+      await openEditor(tester, source, _plants());
+      await toConfirm(tester, _plants());
+      await tapText(tester, ReminderWizardPage.saveChangesLabel);
+
+      expect(find.text(ReminderWizardPage.conflictTitle), findsNothing);
+      expect(source.edited, hasLength(1));
+    });
+
+    testWidgets('no avisa si esta pausado', (tester) async {
+      final source = await moveOneHour(
+          tester, synced(_plants(), state: ReminderState.pausado));
+
+      expect(find.text(ReminderWizardPage.conflictTitle), findsNothing);
+      expect(source.edited, hasLength(1));
+    });
+  });
+
   group('asistente en modo edicion', () {
     testWidgets('abre en el paso 1 con las respuestas actuales marcadas',
         (tester) async {
