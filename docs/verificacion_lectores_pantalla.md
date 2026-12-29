@@ -1,6 +1,6 @@
 # Verificación con TalkBack y VoiceOver
 
-Guion y matriz para la sección 6 de `openspec/changes/add-basic-accessibility`.
+Guion y matriz para la sección 6 de `openspec/changes/archive/2026-12-29-add-basic-accessibility`.
 Cubre los requisitos *Screen reader operation*, *Screen reader announcements* y
 *Screen reader verification*.
 
