@@ -49,5 +49,6 @@ app.*.map.json
 
 # Claves de firma Android — nunca versionar
 keys_android/
+keys_ios/
 
 /dist/

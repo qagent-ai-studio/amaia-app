@@ -4,7 +4,7 @@
 
 - [ ] 1.1 Obtener de la cuenta de Mistatas el proyecto de Firebase, la llave APNs cargada en Firebase y el acceso para crear el App Group y el identificador de la extensión, y verificar que la app de Android (`cl.mistatas.amaia`) y la de iOS (`cl.mistatas.amaia.want`) aparecen registradas en el proyecto
 - [x] 1.2 Ejecutar `flutterfire configure` para generar `firebase_options.dart`, `google-services.json` y `GoogleService-Info.plist`, agregar el plugin de Google Services en Gradle, y verificar que `flutter build apk --debug` y `flutter build ios --no-codesign` compilan
-- [ ] 1.3 Agregar en iOS la capability Push Notifications, `remote-notification` en `UIBackgroundModes` y el App Group `group.cl.mistatas.amaia`, y verificar en Xcode que el archivo `.entitlements` contiene `aps-environment` y el App Group
+- [x] 1.3 Agregar en iOS la capability Push Notifications, `remote-notification` en `UIBackgroundModes` y el App Group `group.cl.mistatas.amaia`, y verificar en Xcode que el archivo `.entitlements` contiene `aps-environment` y el App Group
 - [x] 1.4 Agregar `flutter_local_notifications` y, como dependencia de desarrollo, `sqflite_common_ffi`, y verificar que `flutter pub get` y `flutter analyze` no agregan problemas
 
 ## 2. Servicio de notificaciones y registro del token
@@ -25,7 +25,7 @@
 
 ## 4. Notification Service Extension
 
-- [ ] 4.1 Crear el target `NotificationService` (`cl.mistatas.amaia.want.NotificationService`) con el App Group, y verificar que la app con la extensión compila y se instala en un iPhone
+- [x] 4.1 Crear el target `NotificationService` (`cl.mistatas.amaia.want.NotificationService`) con el App Group, y verificar que la app con la extensión compila y se instala en un iPhone
 - [ ] 4.2 Copiar `flutter.phone` y `flutter.URL_PUSH_STATUS` a la suite del App Group en cada arranque desde `AppDelegate` y mediante el canal `com.mistatas.amaia.shared` al terminar la validación del teléfono, y verificar en el dispositivo que la extensión lee ambos valores
 - [ ] 4.3 Implementar en la extensión el `POST` de "entregado" y la entrega del contenido sin cambios, incluso si el `POST` falla o no termina a tiempo, y verificar en un iPhone, con la app cerrada deslizándola, que la notificación se muestra y que el servidor de prueba recibe "entregado"
 
