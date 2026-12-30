@@ -153,6 +153,28 @@ void main() {
       expect(popped, [ReminderChangeOutcome.done]);
     });
 
+    testWidgets('avisa si un medicamento se mueve a la hora de otro',
+        (tester) async {
+      final other = synced(const Reminder(
+        uuid: 'd2',
+        category: ReminderCategory.medicamento,
+        kind: ReminderKind.recurrente,
+        title: 'Tomar Aspirina',
+        time: '09:00',
+        days: ReminderDays.all,
+      ));
+      final source = FakeReminders([_daily(), other]);
+      await openEditor(tester, source, _daily());
+      await toTime(tester, _daily());
+      await tapTooltip(tester, ReminderWizardPage.hourUpLabel);
+      await fromTimeToConfirm(tester, _daily());
+      await tapText(tester, ReminderWizardPage.saveChangesLabel);
+
+      expect(find.text(ReminderWizardPage.conflictTitle), findsOneWidget);
+      expect(find.text('Tomar Aspirina'), findsOneWidget);
+      expect(source.edited, isEmpty);
+    });
+
     testWidgets('no avisa si el horario no cambia', (tester) async {
       final source = FakeReminders([_plants(), busy('07:30')]);
       await openEditor(tester, source, _plants());

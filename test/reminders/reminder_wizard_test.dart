@@ -440,6 +440,9 @@ void main() {
       if (title == 'Losartán') {
         await tapText(tester, ReminderWizardPage.anotherLabel);
         expect(find.text('Paso 1 de 6'), findsOneWidget);
+      } else {
+        expect(find.text(ReminderWizardPage.conflictTitle), findsOneWidget);
+        await tapText(tester, ReminderWizardPage.saveAnywayLabel);
       }
     }
     final uuids = source.reminders.value!.map((r) => r.uuid).toSet();

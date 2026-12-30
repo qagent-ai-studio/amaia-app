@@ -50,9 +50,7 @@ List<ScheduleConflict> findScheduleConflicts({
 bool _counts(Reminder draft, Reminder other) =>
     other.uuid != draft.uuid &&
     other.state == ReminderState.activo &&
-    other.sync != ReminderSync.rejected &&
-    !(draft.category == ReminderCategory.medicamento &&
-        other.category == ReminderCategory.medicamento);
+    other.sync != ReminderSync.rejected;
 
 bool _remindersMatch(Reminder a, Reminder b, DateTime now) {
   if (a.time != b.time) return false;

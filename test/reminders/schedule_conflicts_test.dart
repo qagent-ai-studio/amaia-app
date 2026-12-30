@@ -91,7 +91,7 @@ void main() {
         'dos medicamentos',
         _weekly('n', ['mar'], category: ReminderCategory.medicamento),
         _weekly('a', ['mar'], category: ReminderCategory.medicamento),
-        false
+        true
       ),
       (
         'medicamento y cita',
